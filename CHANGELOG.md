@@ -1,6 +1,8 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.0...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.1...HEAD)
+
+## [v0.1.1](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.0...v0.1.1) - 2026-12-10
 
 ### Changed
 
