@@ -14,16 +14,21 @@ function composerManifest(): array
 }
 
 it('requires what the spec names and nothing else', function (): void {
-    expect((array) composerManifest()['require'])->toBe([
-        'php' => '^8.5',
-        'laravel/ai' => '^1.2',
-        'laravel/framework' => '^13.35',
-        'laravel/mcp' => '^1.0.1',
-        'laravel/passport' => '^13.12',
-        'refactor-circus/cortex' => '^3.0',
-        'refactor-circus/keen' => '^3.0',
-        'refactor-circus/keystone' => '^3.0',
-    ]);
+    // CI's matrix pins the framework and adds Testbench to `require` before
+    // it installs, so the framework's constraint and that entry are its own.
+    $require = (array) composerManifest()['require'];
+    unset($require['orchestra/testbench']);
+
+    expect(array_keys($require))->toBe(['php', 'laravel/ai', 'laravel/framework', 'laravel/mcp', 'laravel/passport', 'refactor-circus/cortex', 'refactor-circus/keen', 'refactor-circus/keystone'])
+        ->and(array_diff_key($require, ['laravel/framework' => true]))->toBe([
+            'php' => '^8.5',
+            'laravel/ai' => '^1.2',
+            'laravel/mcp' => '^1.0.1',
+            'laravel/passport' => '^13.12',
+            'refactor-circus/cortex' => '^3.0',
+            'refactor-circus/keen' => '^3.0',
+            'refactor-circus/keystone' => '^3.0',
+        ]);
 });
 
 it('names neither atrium nor impex anywhere', function (string $section): void {
