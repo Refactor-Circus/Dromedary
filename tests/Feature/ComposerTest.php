@@ -23,7 +23,7 @@ it('requires what the spec names and nothing else', function (): void {
         ->and(array_diff_key($require, ['laravel/framework' => true]))->toBe([
             'php' => '^8.5',
             'laravel/ai' => '^1.2',
-            'laravel/mcp' => '^1.0.1',
+            'laravel/mcp' => '^1.2.1',
             'laravel/passport' => '^13.12',
             'refactor-circus/cortex' => '^3.0',
             'refactor-circus/keen' => '^3.0',
