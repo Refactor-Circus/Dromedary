@@ -8,7 +8,7 @@ Dromedary is a JSON API and an [MCP](https://laravel.com/docs/mcp) server mirror
 - [Keen](https://github.com/Refactor-Circus/Keen) 3: the suite's audit log. It records what people do in Dromedary and serves that history.
 - [Cortex](https://github.com/Refactor-Circus/Cortex) 3: the analyst is a Cortex concrete agent, so its prompt is versioned and editable without a deploy.
 
-The API is described by a committed [OpenAPI document](#openapi-and-typescript-client) and a typed TypeScript client. [Atrium v2](#a-ui-with-atrium-v2) is the optional UI, and Dromedary ships its Atrium front-end module.
+The API is described by a committed [OpenAPI document](#openapi-and-typescript-client) and a typed TypeScript client. [Atrium 3](#a-ui-with-atrium-3) is the optional UI, and Dromedary ships its Atrium front-end module.
 
 > **Status: 0.1, unreleased.** Built and tested against SQLite. The MySQL, MariaDB and PostgreSQL dialects are covered by tests of the statements they issue, not by a live server: try them against a replica before trusting them. Elasticsearch sources are tested against a fake client, not a cluster: try them against yours with a read-only API key. No model provider has been called from the test suite; every analysis there is scripted.
 
@@ -223,7 +223,7 @@ const { data } = await dromedary.POST('/conversations', { body: { source: 'shop'
 
 After changing a route, a request rule, a Data `rules()` or a resource, run `composer client:generate` (needs Node) and commit the result. `composer test` fails, without Node, when the committed document is stale.
 
-## A UI with Atrium v2
+## A UI with Atrium 3
 
 Dromedary's PHP ships no screens. Its Atrium module (JavaScript only, built from `atrium/` to `dist/atrium/` and declared in `composer.json` under `extra.atrium`) gives Atrium three navigation items:
 

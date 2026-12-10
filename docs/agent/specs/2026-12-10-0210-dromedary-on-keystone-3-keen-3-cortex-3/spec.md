@@ -31,4 +31,4 @@ The suite is moving to v3: Keystone keeps only generic helpers, Keen owns audit 
 ## Risks
 
 - **Nothing here can install from Packagist-style sources yet.** Keystone 3, Keen 3 and Cortex 3 are in review, not released; CI fails to install until they are tagged.
-- The Atrium module is unchanged and still targets the Atrium v2 shared API. Atrium's own v3 work is a separate job.
+- **Atrium 3.** Atrium 3.0 changes neither its front end nor the module contract (`ATRIUM_SHARED_API` stays `2.0`), so the module's code is unchanged. Its SDK is pinned to the Atrium v3.0.0 commit and the build is regenerated from it. It has not been loaded in a running Atrium.

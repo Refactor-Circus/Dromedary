@@ -12,7 +12,7 @@ metadata:
 
 # Dromedary
 
-Use this skill when a Laravel application uses `refactor-circus/dromedary`, the chat-with-your-data analyst of the Refactor Circus package suite. Dromedary is a JSON API plus MCP tools with no Blade screens; Atrium v2 is the optional UI, and Dromedary ships its Atrium front-end module (JS only, prebuilt in `dist/atrium/`, declared in `composer.json` `extra.atrium`).
+Use this skill when a Laravel application uses `refactor-circus/dromedary`, the chat-with-your-data analyst of the Refactor Circus package suite. Dromedary is a JSON API plus MCP tools with no Blade screens; Atrium 3 is the optional UI, and Dromedary ships its Atrium front-end module (JS only, prebuilt in `dist/atrium/`, declared in `composer.json` `extra.atrium`).
 
 ## Sources
 
