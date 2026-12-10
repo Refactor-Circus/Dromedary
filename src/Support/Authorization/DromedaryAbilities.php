@@ -25,6 +25,8 @@ final class DromedaryAbilities
 
     public const string MANAGE_DASHBOARDS = 'dromedary.dashboards.manage';
 
+    public const string VIEW_AUDIT = 'dromedary.audit.view';
+
     /**
      * Every ability Dromedary declares, with its description.
      *
@@ -37,6 +39,7 @@ final class DromedaryAbilities
         self::MANAGE_KNOWLEDGE => 'Create, change and delete definitions, verified queries and table notes, and mark answers correct.',
         self::VIEW_DASHBOARDS => 'View dashboards and their charts.',
         self::MANAGE_DASHBOARDS => 'Create, change and delete dashboards, and pin charts to them.',
+        self::VIEW_AUDIT => "Read Dromedary's whole history in the audit log.",
     ];
 
     /**
@@ -58,6 +61,7 @@ final class DromedaryAbilities
         'manage_knowledge' => self::MANAGE_KNOWLEDGE,
         'view_dashboards' => self::VIEW_DASHBOARDS,
         'manage_dashboards' => self::MANAGE_DASHBOARDS,
+        'view_audit' => self::VIEW_AUDIT,
     ];
 
     public static function define(Abilities $abilities): void

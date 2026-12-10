@@ -20,8 +20,9 @@ it('requires what the spec names and nothing else', function (): void {
         'laravel/framework' => '^13.35',
         'laravel/mcp' => '^1.0.1',
         'laravel/passport' => '^13.12',
-        'refactor-circus/cortex' => '^2.1',
-        'refactor-circus/keystone' => '^2.1',
+        'refactor-circus/cortex' => '^3.0',
+        'refactor-circus/keen' => '^3.0',
+        'refactor-circus/keystone' => '^3.0',
     ]);
 });
 
@@ -43,6 +44,7 @@ it('installs its suite packages from their repositories', function (): void {
     expect($urls)->toBe([
         'https://github.com/Refactor-Circus/Keystone.git',
         'https://github.com/Refactor-Circus/Cortex.git',
+        'https://github.com/Refactor-Circus/Keen.git',
         'https://github.com/Refactor-Circus/Ringside.git',
         'https://github.com/Refactor-Circus/Standards.git',
         'https://github.com/Refactor-Circus/Stretch.git',

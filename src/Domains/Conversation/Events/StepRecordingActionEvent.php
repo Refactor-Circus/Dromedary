@@ -8,8 +8,8 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use RefactorCircus\Dromedary\Domains\Conversation\Data\RecordStepData;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 
 final class StepRecordingActionEvent implements ActionStartingEvent, UnauditedActionEvent
 {

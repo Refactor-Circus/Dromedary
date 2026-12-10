@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace RefactorCircus\Dromedary;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use RefactorCircus\Dromedary\Domains\DomainServiceProvider;
 use RefactorCircus\Dromedary\Mcp\DromedaryServer;
 use RefactorCircus\Dromedary\Support\AskLimiter;
 use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
+use RefactorCircus\Keen\Facades\Keen;
+use RefactorCircus\Keystone\Auth\Authorizer;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
@@ -40,7 +45,9 @@ class DromedaryServiceProvider extends PackageServiceProvider
         $this->registerPolicies();
         $this->registerNotFoundResponses();
         $this->registerMcpServer();
-        $this->registerCortex();
+
+        // Keen serves Dromedary's history route and tool; Dromedary decides who reads it.
+        $this->registerHistoryRule();
 
         RateLimiter::for(AskLimiter::NAME, fn (Request $request): Limit => Limit::perMinute($this->app->make(AskLimiter::class)->perMinute())
             ->by(AskLimiter::key($request->user())));
@@ -58,5 +65,33 @@ class DromedaryServiceProvider extends PackageServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['dromedary', 'dromedary-migrations']);
+    }
+
+    /**
+     * Who may read Dromedary's history, which Keen serves. Guests are
+     * refused. The whole history needs `dromedary.audit.view`; one record's
+     * history needs `view` on it (`viewAny` on its class once it is gone).
+     * With `dromedary.authorization.enabled` off every signed-in user may
+     * read it.
+     */
+    private function registerHistoryRule(): void
+    {
+        Keen::authorizeHistory('dromedary', function (?Authenticatable $user, Model|string|null $subject): bool {
+            if ($user === null) {
+                return false;
+            }
+
+            $authorizer = Authorizer::for($this->package());
+
+            if (! $authorizer->enabled()) {
+                return true;
+            }
+
+            if ($subject === null) {
+                return $authorizer->allows($user, DromedaryAbilities::name('view_audit'));
+            }
+
+            return Gate::forUser($user)->allows($subject instanceof Model ? 'view' : 'viewAny', $subject);
+        });
     }
 }

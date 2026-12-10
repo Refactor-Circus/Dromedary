@@ -33,8 +33,8 @@ use RefactorCircus\Dromedary\Domains\Dashboard\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
 use RefactorCircus\Dromedary\Facades\Dromedary;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 
 function ask(string $question, ?Authenticatable $user, ?string $conversation = null, string $source = 'shop'): MessageModel

@@ -15,6 +15,7 @@ use RefactorCircus\Cortex\CortexServiceProvider;
 use RefactorCircus\Cortex\Domains\VirtualAgent\Models\VirtualAgentModel;
 use RefactorCircus\Dromedary\DromedaryServiceProvider;
 use RefactorCircus\Dromedary\Tests\Fixtures\Shop\Shop;
+use RefactorCircus\Keen\KeenServiceProvider;
 use RuntimeException;
 
 abstract class TestCase extends Orchestra
@@ -29,7 +30,8 @@ abstract class TestCase extends Orchestra
 
     /**
      * Dromedary with what it stands on: Passport (whose `auth:api` guards its
-     * JSON API and MCP route by default), laravel/mcp, the AI SDK and Cortex.
+     * JSON API and MCP route by default), laravel/mcp, the AI SDK, Keen (the
+     * audit log, which serves Dromedary's history) and Cortex.
      *
      * @return array<int, class-string>
      */
@@ -39,6 +41,7 @@ abstract class TestCase extends Orchestra
             PassportServiceProvider::class,
             AiServiceProvider::class,
             McpServiceProvider::class,
+            KeenServiceProvider::class,
             CortexServiceProvider::class,
             DromedaryServiceProvider::class,
         ];
@@ -111,6 +114,7 @@ abstract class TestCase extends Orchestra
     protected function defineDatabaseMigrations(): void
     {
         $this->loadLaravelMigrations();
+        $this->loadMigrationsFrom(dirname(__DIR__).'/vendor/refactor-circus/keen/database/migrations');
         $this->loadMigrationsFrom(dirname(__DIR__).'/vendor/refactor-circus/cortex/database/migrations');
         $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
     }

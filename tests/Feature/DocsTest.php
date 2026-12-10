@@ -18,7 +18,9 @@ it('documents every route and tool there is, and no other', function (): void {
     $documented = array_values(array_filter(array_unique($routes[1]), fn (string $name): bool => ! in_array($name, array_keys(DromedaryAbilities::ABILITIES), true) && ! config()->has($name)));
 
     expect($documented)->toEqualCanonicalizing($served)
-        ->and(array_values(array_unique($tools[1])))->toEqualCanonicalizing(array_map(fn (string $tool): string => app($tool)->name(), DromedaryServer::TOOLS));
+        // Keen's history tool is documented too; it is not one Dromedary declares.
+        ->and(array_values(array_diff(array_unique($tools[1]), ['list-dromedary-history-tool'])))->toEqualCanonicalizing(array_map(fn (string $tool): string => app($tool)->name(), DromedaryServer::TOOLS))
+        ->and(readme())->toContain('`list-dromedary-history-tool`');
 });
 
 it('documents every ability and limit', function (): void {
@@ -59,4 +61,13 @@ it('ships a boost skill, a changelog and agent notes', function (): void {
         ->and((string) file_get_contents($root.'/CHANGELOG.md'))->toContain('v0.1.0')
         ->and((string) file_get_contents($root.'/AGENTS.md'))->toContain('## Role in the suite')
         ->and(is_link($root.'/CLAUDE.md') || is_file($root.'/CLAUDE.md'))->toBeTrue();
+});
+
+it('describes the v3 wiring: keen required and serving history, cortex pulling the tools', function (): void {
+    expect(readme())
+        ->toContain('refactor-circus/keen')
+        ->toContain("Keen's migrations")
+        ->toContain('`dromedary.audit.enabled`')
+        ->toContain('`dromedary__')
+        ->not->toContain('when installed');
 });

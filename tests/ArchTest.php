@@ -21,9 +21,29 @@ arch('the package source declares strict types')
     ->expect('RefactorCircus\Dromedary')
     ->toUseStrictTypes();
 
-arch('nothing uses Keen, which records Dromedary without Dromedary knowing')
-    ->expect('RefactorCircus\Dromedary')
-    ->not->toUse('RefactorCircus\Keen');
+arch('nothing names what Keystone 3 moved to Keen and Cortex')
+    ->expect(function (): array {
+        $moved = [
+            'RefactorCircus\\Keystone\\Audit\\', 'RefactorCircus\\Keystone\\Cortex\\', 'RefactorCircus\\Keystone\\Contracts\\UnauditedActionEvent',
+            'ListHistoryTool', 'withoutHistory', 'loadHistoryRoutes', 'registerCortex', '->audits()', 'CortexIntegration',
+        ];
+        $found = [];
+
+        foreach ([dirname(__DIR__).'/src', dirname(__DIR__).'/config'] as $directory) {
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+                $source = (string) file_get_contents((string) $file);
+
+                foreach ($moved as $name) {
+                    if (str_contains($source, $name)) {
+                        $found[] = $file->getFilename().': '.$name;
+                    }
+                }
+            }
+        }
+
+        return $found;
+    })
+    ->toBeEmpty();
 
 arch()->preset()->refactorCircus();
 

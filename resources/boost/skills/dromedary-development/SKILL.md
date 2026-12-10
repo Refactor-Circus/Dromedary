@@ -41,6 +41,7 @@ $answer = Dromedary::ask('shop', 'Which product line grew fastest last quarter?'
 
 ## The analyst
 
+- Dromedary runs on Keystone 3, Keen 3 and Cortex 3. Keen records its actions and serves `GET history` (`dromedary.history.index`) and `list-dromedary-history-tool`; the whole history needs `dromedary.audit.view`. Cortex offers Dromedary's MCP tools to its agents as `dromedary__{tool}`. `dromedary.audit.enabled` and `dromedary.cortex.enabled` switch each off.
 - `AnalystAgent` is a Cortex concrete agent registered as `dromedary-analyst`. Its prompt is overridden in Cortex; its tools are `#[LockedTools]`.
 - Limits are under `dromedary.limits` (`max_steps`, `deadline_seconds`, `model_rows`, `model_bytes`, `timeout_ms`, `max_rows`, `asks_per_minute`, `knowledge_bytes`).
 

@@ -7,8 +7,8 @@ namespace RefactorCircus\Dromedary\Domains\Conversation\Events;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
+use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
-use RefactorCircus\Keystone\Contracts\UnauditedActionEvent;
 
 final class StepRecordedActionEvent implements ActionFinishedEvent, UnauditedActionEvent
 {

@@ -257,6 +257,7 @@ return [
         'manage_knowledge' => 'dromedary.knowledge.manage',
         'view_dashboards' => 'dromedary.dashboards.view',
         'manage_dashboards' => 'dromedary.dashboards.manage',
+        'view_audit' => 'dromedary.audit.view',
     ],
 
     'policies' => [
@@ -272,17 +273,47 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Audit
+    |--------------------------------------------------------------------------
+    |
+    | Dromedary keeps no history of its own. refactor-circus/keen, the suite's
+    | audit log, is installed with it: Keen records what people do in
+    | Dromedary (questions asked, answers cancelled or verified, knowledge and
+    | dashboards changed) and serves that history through the
+    | `GET /api/dromedary/history` route (dromedary.history.index, behind the
+    | JSON API's middleware above) and the `list-dromedary-history-tool` MCP
+    | tool. The analyst's own bookkeeping (each step it records, each answer it
+    | settles, each chart it stores) is not audited; the steps are kept on the
+    | answer instead. Guests are refused; the whole history needs the
+    | dromedary.audit.view ability, one record's history `view` on it.
+    |
+    | enabled: On by default (DROMEDARY_AUDIT_ENABLED). Off, Keen records
+    |          nothing of Dromedary's, the history route answers 404 and the
+    |          history tool is not offered.
+    |
+    */
+
+    'audit' => [
+        'enabled' => filter_var(env('DROMEDARY_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Cortex
     |--------------------------------------------------------------------------
     |
-    | The analyst is a Cortex concrete agent, `dromedary-analyst`: its prompt is
-    | versioned and can be overridden in Cortex without a deploy. Its tools are
-    | locked, because its safety depends on holding exactly the read-only ones.
+    | Dromedary requires refactor-circus/cortex. The analyst is a Cortex
+    | concrete agent, `dromedary-analyst`: its prompt is versioned and can be
+    | overridden in Cortex without a deploy. Its tools are locked, because its
+    | safety depends on holding exactly the read-only ones. Cortex also pulls
+    | Dromedary's MCP server and tools itself and offers them to its agents,
+    | each tool as `dromedary__{tool}`; Dromedary calls nothing for that, and
+    | Cortex reads this section.
     |
-    | enabled: Register the analyst with Cortex and offer Dromedary's MCP tools
-    |          to Cortex agents. On by default (DROMEDARY_CORTEX_ENABLED). Off,
-    |          the analyst still runs, with the prompt it declares in code.
-    | server:  The MCP server whose tools are offered.
+    | enabled: On by default (DROMEDARY_CORTEX_ENABLED). Off, Dromedary's
+    |          tools are kept away from Cortex's agents and the analyst is not
+    |          registered: it still runs, with the prompt it declares in code.
+    | server:  The server's name in Cortex.
     | tools:   Limits which tools are offered (null offers all).
     |
     */

@@ -65,7 +65,7 @@ it('follows the suite config pattern', function (): void {
 it('ships safe defaults', function (): void {
     $config = require dirname(__DIR__, 2).'/config/dromedary.php';
 
-    expect(array_keys($config))->toBe(['sources', 'limits', 'queue', 'dashboards', 'retention_days', 'tables', 'routes', 'mcp', 'authorization', 'abilities', 'policies', 'cortex'])
+    expect(array_keys($config))->toBe(['sources', 'limits', 'queue', 'dashboards', 'retention_days', 'tables', 'routes', 'mcp', 'authorization', 'abilities', 'policies', 'audit', 'cortex'])
         ->and($config['sources'])->toBe([])
         ->and($config['limits'])->toBe([
             'timeout_ms' => 15000, 'max_rows' => 5000, 'model_rows' => 50, 'model_bytes' => 16384,

@@ -4,8 +4,9 @@ Chat with your data, for Laravel. A signed-in user asks a question in plain Engl
 
 Dromedary is a JSON API and an [MCP](https://laravel.com/docs/mcp) server mirroring the same operations, with no Blade screens. It stands on two packages of the Refactor Circus suite:
 
-- [Keystone](https://github.com/Refactor-Circus/Keystone): the shared runtime.
-- [Cortex](https://github.com/Refactor-Circus/Cortex): the analyst is a Cortex concrete agent, so its prompt is versioned and editable without a deploy.
+- [Keystone](https://github.com/Refactor-Circus/Keystone) 3: the shared runtime.
+- [Keen](https://github.com/Refactor-Circus/Keen) 3: the suite's audit log. It records what people do in Dromedary and serves that history.
+- [Cortex](https://github.com/Refactor-Circus/Cortex) 3: the analyst is a Cortex concrete agent, so its prompt is versioned and editable without a deploy.
 
 The API is described by a committed [OpenAPI document](#openapi-and-typescript-client) and a typed TypeScript client. [Atrium v2](#a-ui-with-atrium-v2) is the optional UI, and Dromedary ships its Atrium front-end module.
 
@@ -20,7 +21,7 @@ php artisan vendor:publish --tag="dromedary-config"
 php artisan migrate
 ```
 
-Cortex's migrations must be run too, and the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`. The JSON API and the web MCP route authenticate with [Laravel Passport](https://laravel.com/docs/passport) by default (`auth:api`), as the rest of the suite does.
+Keen's migrations and Cortex's must be run too (`refactor-circus/keen` and `refactor-circus/cortex` are installed with Dromedary), and the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`. The JSON API and the web MCP route authenticate with [Laravel Passport](https://laravel.com/docs/passport) by default (`auth:api`), as the rest of the suite does.
 
 Each answer is one queued job, so a queue worker must be running (`dromedary.queue` picks the connection and queue).
 
@@ -120,7 +121,7 @@ The analyst is `RefactorCircus\Dromedary\Domains\Analysis\Agents\AnalystAgent`, 
 
 Its tools are `list-tables`, `describe-table`, `run-query` and `render-chart`, plus `search-text` on an Elasticsearch source, and they are locked (`#[LockedTools]`): a Cortex toolset override cannot hand the analyst a tool that writes. Each tool is built for one run, so a call can only reach that run's source. A refused or failed statement goes back to the model as text, so it can correct itself.
 
-Set `dromedary.cortex.enabled` to `false` to keep the analyst out of Cortex; it then runs with the prompt it declares.
+Set `dromedary.cortex.enabled` to `false` to keep the analyst out of Cortex; it then runs with the prompt it declares. The same switch keeps Dromedary's MCP tools away from Cortex's other agents.
 
 ## Knowledge
 
@@ -140,7 +141,7 @@ Showing a chart (`dromedary.charts.show`) re-runs its query through the same gua
 
 ## API
 
-Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `dromedary.*`. Each has an MCP tool that answers with the same payload.
+Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `dromedary.*`. Each has an MCP tool that answers with the same payload. The history route and tool are Keen's, [below](#audit-and-history).
 
 | Method | URI | Route | Tool |
 | --- | --- | --- | --- |
@@ -178,7 +179,7 @@ Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `
 
 `POST conversations` takes `source`, `question` and an optional `conversation` to continue, and answers `202` with the pending answer. Poll `GET answers/{answer}` until `status` is `answered`, `failed` or `cancelled`. Records are addressed by uuid, sources by their config key. Lists are cursor paginated: pass `meta.next_cursor` back as `cursor`.
 
-The MCP server is served over HTTP at `mcp/dromedary` (on by default, behind `auth:api`) and over stdio as `php artisan mcp:start dromedary` while `APP_ENV` is `local`. With Cortex installed its tools are offered to Cortex agents, so another agent can ask Dromedary a question with `ask-question-tool` and read the answer with `show-answer-tool`.
+The MCP server is served over HTTP at `mcp/dromedary` (on by default, behind `auth:api`) and over stdio as `php artisan mcp:start dromedary` while `APP_ENV` is `local`. Cortex pulls the server and its tools itself and offers them to its agents, each tool as `dromedary__{tool}` (`dromedary__ask-question-tool`); `dromedary.cortex.tools` limits which.
 
 ## Authorization
 
@@ -192,10 +193,21 @@ With `dromedary.authorization.enabled` on (the default), the API and the tools a
 | `dromedary.knowledge.manage` | Change knowledge, and mark answers correct | admin |
 | `dromedary.dashboards.view` | View dashboards and their charts | admin, member |
 | `dromedary.dashboards.manage` | Change dashboards and pin charts | admin |
+| `dromedary.audit.view` | Read Dromedary's whole history in the audit log | admin |
 
 People read and delete their own conversations. A chart is seen by whoever may see its answer, and by anyone who may view dashboards once it is pinned. To deny one source to someone who holds `dromedary.sources.query`, define the Gate ability `dromedary.sources.query:{key}`; it is asked when it exists. Rename an ability in `dromedary.abilities`, swap a policy in `dromedary.policies`.
 
-Asking, cancelling, verifying, and every knowledge and dashboard change are Keystone actions with event pairs, so [Keen](https://github.com/Refactor-Circus/Keen) records them when installed. The analyst's own steps are stored on the answer and are not audit entries.
+## Audit and history
+
+Asking, cancelling, verifying, and every knowledge and dashboard change are Keystone actions with event pairs, and [Keen](https://github.com/Refactor-Circus/Keen) records them. The analyst's own bookkeeping (each step, each settled answer, each stored chart) is not audited: the steps are kept on the answer instead.
+
+Keen also serves the history, so Dromedary declares neither a route nor a tool for it:
+
+| Method | URI | Route | Tool |
+| --- | --- | --- | --- |
+| GET | `history` | `dromedary.history.index` | `list-dromedary-history-tool` |
+
+Guests are refused. The whole history needs `dromedary.audit.view`; one record's history (`subject_type` and `subject_id`) needs `view` on that record. With `dromedary.authorization.enabled` off, every signed-in user may read it. Set `dromedary.audit.enabled` to `false` and Keen records nothing of Dromedary's, the route answers 404 and the tool is not offered.
 
 ## OpenAPI and TypeScript client
 

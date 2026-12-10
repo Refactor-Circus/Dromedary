@@ -10,6 +10,7 @@ Initial pre-release.
 - Elasticsearch sources (`driver: elasticsearch`), read with ES|QL through the optional `refactor-circus/stretch`: listed indices as tables, hidden fields, an ES|QL guard that allows commands by name, a row cap and a server-side timeout. The analyst gets a `search-text` tool there, for rows ranked by relevance; multi-valued columns are reported with how to expand them; nested fields are listed as unqueryable.
 - Engines: each source driver is read through an `Engine`; `Engines::extend()` registers one of your own.
 - Read-only execution: a statement guard, then a read-only transaction with a statement timeout that is always rolled back, and a row cap.
+- Built on Keystone 3, Keen 3 and Cortex 3. Keen records Dromedary's actions and serves its history (`dromedary.history.index`, `list-dromedary-history-tool`) to holders of `dromedary.audit.view`; Cortex offers Dromedary's MCP tools to its agents as `dromedary__{tool}`.
 - The analyst, a Cortex concrete agent (`dromedary-analyst`) with four locked tools: `list-tables`, `describe-table`, `run-query`, `render-chart`.
 - Conversations, questions and answers, each answer with its stored steps; one queued job per answer, with a step limit, a deadline and cancellation.
 - Knowledge per source: definitions, verified queries and table notes, retrieved by keyword behind a `Retriever` contract.

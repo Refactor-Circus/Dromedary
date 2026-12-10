@@ -26,8 +26,9 @@
         "laravel/framework": "^13.35",
         "laravel/mcp": "^1.0.1",
         "laravel/passport": "^13.12",
-        "refactor-circus/cortex": "^2.1",
-        "refactor-circus/keystone": "^2.1"
+        "refactor-circus/cortex": "^3.0",
+        "refactor-circus/keen": "^3.0",
+        "refactor-circus/keystone": "^3.0"
     },
     "require-dev": {
         "dedoc/scramble": "^0.13.55",
@@ -157,6 +158,10 @@
         {
             "type": "vcs",
             "url": "https://github.com/Refactor-Circus/Cortex.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Keen.git"
         },
         {
             "type": "vcs",

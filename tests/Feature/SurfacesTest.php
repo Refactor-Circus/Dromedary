@@ -38,6 +38,8 @@ it('serves exactly these routes', function (): void {
         'dromedary.definitions.show' => 'GET api/dromedary/definitions/{definition}',
         'dromedary.definitions.store' => 'POST api/dromedary/sources/{source}/definitions',
         'dromedary.definitions.update' => 'PATCH api/dromedary/definitions/{definition}',
+        // Keen's, served for Dromedary while it audits.
+        'dromedary.history.index' => 'GET api/dromedary/history',
         'dromedary.sources.index' => 'GET api/dromedary/sources',
         'dromedary.sources.show' => 'GET api/dromedary/sources/{source}',
         'dromedary.table-notes.destroy' => 'DELETE api/dromedary/table-notes/{tableNote}',

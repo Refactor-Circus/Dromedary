@@ -57,7 +57,8 @@ function tool(string $tool, array $arguments = []): array
 }
 
 it('serves one tool per api operation, each with an output schema', function (): void {
-    $routes = array_filter(array_keys(app('router')->getRoutes()->getRoutesByName()), fn (string $name): bool => str_starts_with($name, 'dromedary.'));
+    // Every route but the history, which Keen serves and gives its own tool.
+    $routes = array_filter(array_keys(app('router')->getRoutes()->getRoutesByName()), fn (string $name): bool => str_starts_with($name, 'dromedary.') && $name !== 'dromedary.history.index');
 
     expect(DromedaryServer::TOOLS)->toHaveCount(31)
         ->and($routes)->toHaveCount(31)
