@@ -4,27 +4,55 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Dromedary;
 
-use Illuminate\Support\ServiceProvider;
-use RefactorCircus\Dromedary\Console\Commands\DromedaryCommand;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use RefactorCircus\Dromedary\Domains\DomainServiceProvider;
+use RefactorCircus\Dromedary\Mcp\DromedaryServer;
+use RefactorCircus\Dromedary\Support\AskLimiter;
+use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
+use RefactorCircus\Keen\Facades\Keen;
+use RefactorCircus\Keystone\Auth\Authorizer;
+use RefactorCircus\Keystone\Authorization\Abilities;
+use RefactorCircus\Keystone\Packages\Package;
+use RefactorCircus\Keystone\Support\PackageServiceProvider;
 
-class DromedaryServiceProvider extends ServiceProvider
+class DromedaryServiceProvider extends PackageServiceProvider
 {
-    /**
-     * Register any application services.
-     */
+    protected function definition(): Package
+    {
+        return Package::make('dromedary', __NAMESPACE__)->label('Dromedary')->server(DromedaryServer::class);
+    }
+
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/dromedary.php', 'dromedary');
 
+        $this->registerPackage();
+
         $this->app->singleton(Dromedary::class);
+
+        $this->app->register(DomainServiceProvider::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        $this->loadRoutesFrom(__DIR__.'/../routes/dromedary.php');
+        DromedaryAbilities::define($this->app->make(Abilities::class));
+
+        $this->registerPolicies();
+        $this->registerNotFoundResponses();
+        $this->registerMcpServer();
+
+        // Keen serves Dromedary's history route and tool; Dromedary decides who reads it.
+        $this->registerHistoryRule();
+
+        RateLimiter::for(AskLimiter::NAME, fn (Request $request): Limit => Limit::perMinute($this->app->make(AskLimiter::class)->perMinute())
+            ->by(AskLimiter::key($request->user())));
+
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         if (! $this->app->runningInConsole()) {
             return;
@@ -37,9 +65,33 @@ class DromedaryServiceProvider extends ServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['dromedary', 'dromedary-migrations']);
+    }
 
-        $this->commands([
-            DromedaryCommand::class,
-        ]);
+    /**
+     * Who may read Dromedary's history, which Keen serves. Guests are
+     * refused. The whole history needs `dromedary.audit.view`; one record's
+     * history needs `view` on it (`viewAny` on its class once it is gone).
+     * With `dromedary.authorization.enabled` off every signed-in user may
+     * read it.
+     */
+    private function registerHistoryRule(): void
+    {
+        Keen::authorizeHistory('dromedary', function (?Authenticatable $user, Model|string|null $subject): bool {
+            if ($user === null) {
+                return false;
+            }
+
+            $authorizer = Authorizer::for($this->package());
+
+            if (! $authorizer->enabled()) {
+                return true;
+            }
+
+            if ($subject === null) {
+                return $authorizer->allows($user, DromedaryAbilities::name('view_audit'));
+            }
+
+            return Gate::forUser($user)->allows($subject instanceof Model ? 'view' : 'viewAny', $subject);
+        });
     }
 }

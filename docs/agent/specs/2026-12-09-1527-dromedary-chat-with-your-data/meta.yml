@@ -1,0 +1,16 @@
+id: 2026-12-09-1527-dromedary-chat-with-your-data
+title: 'Dromedary: chat-with-your-data analyst package'
+status: approved
+created: '2026-12-09 15:27'
+ticket: { provider: file, key: T-002, url: docs/agent/tickets/T-002.md }
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: 2e6440f82ca5
+new_packages:
+  - name: Dromedary
+    type: laravel
+    description: Chat-with-your-data analyst for the Refactor Circus suite; a Cortex agent that answers plain-English questions about allowed databases with read-only SQL, written analysis and charts
+    features: [config, migrations, routes, commands, facade]
+    depends_on: [Keystone, Cortex]
+review_passes: 0   # approved without spec review (D-015)

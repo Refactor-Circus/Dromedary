@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace RefactorCircus\Dromedary\Domains\Chart\Events;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Queue\SerializesModels;
+use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
+use RefactorCircus\Keystone\Contracts\ModelLifecycleEvent;
+
+/**
+ * The ChartModel `updated` Eloquent event.
+ */
+final class ChartUpdatedEvent implements ModelLifecycleEvent
+{
+    use Dispatchable;
+    use SerializesModels;
+
+    public function __construct(public ChartModel $chart) {}
+
+    public function model(): Model
+    {
+        return $this->chart;
+    }
+
+    public function hook(): string
+    {
+        return 'updated';
+    }
+}

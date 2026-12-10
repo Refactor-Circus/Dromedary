@@ -1,0 +1,6 @@
+id: 2026-12-10-0210-dromedary-on-keystone-3-keen-3-cortex-3
+title: 'Dromedary: build on Keystone 3, Keen 3 and Cortex 3'
+status: approved
+created: '2026-12-10 02:10'
+waits_for: [Keystone/2026-12-09-1718-keystone-v3-keep-only-generic-helpers, Keen/2026-12-09-1728-keen-v3-own-audit-and-serve-every-packag, Cortex/2026-12-09-1729-cortex-v3-pull-suite-packages-audit-thro]
+review_passes: 0   # approved without spec review, at the user's request to build straight through

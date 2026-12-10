@@ -1,0 +1,7 @@
+id: 2026-12-09-1955-dromedary-elasticsearch-sources
+title: 'Dromedary: Elasticsearch as a source, through engines'
+status: approved
+created: '2026-12-09 19:55'
+depends_on_specs:
+  - { package: Stretch, id: 2026-12-09-1945-stretch-esql }
+review_passes: 0   # approved without spec review, at the user's request to build straight through
