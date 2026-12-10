@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\ResourceResponse;
 use RefactorCircus\Dromedary\Domains\Chart\Http\Requests\IndexChartRequest;
+use RefactorCircus\Dromedary\Domains\Chart\Http\Requests\SaveAnswerResultRequest;
 use RefactorCircus\Dromedary\Domains\Chart\Http\Requests\SaveChartRequest;
 use RefactorCircus\Dromedary\Domains\Chart\Http\Requests\ShowChartRequest;
 use RefactorCircus\Dromedary\Domains\Chart\Http\Requests\UnsaveChartRequest;
@@ -27,6 +28,16 @@ final class ChartController
      * @response AnonymousResourceCollection<CursorPaginator<ChartResource>>
      */
     public function index(IndexChartRequest $request): JsonResponse
+    {
+        return $request->persist();
+    }
+
+    /**
+     * Save what an answer found as a table, without a drawing.
+     *
+     * @response JsonResponse<ResourceResponse<ChartResource>, 201>
+     */
+    public function store(SaveAnswerResultRequest $request): JsonResponse
     {
         return $request->persist();
     }

@@ -14,6 +14,6 @@ Initial pre-release.
 - The analyst, a Cortex concrete agent (`dromedary-analyst`) with four locked tools: `list-tables`, `describe-table`, `run-query`, `render-chart`.
 - Conversations, questions and answers, each answer with its stored steps; one queued job per answer, with a step limit, a deadline and cancellation.
 - Knowledge per source: definitions, verified queries and table notes, retrieved by keyword behind a `Retriever` contract.
-- Vega-Lite charts stored with their query. A chart about a period takes it as parameters, so anyone looking at it can pick another. Saved charts outlive their conversation and are placed on Atrium dashboards by the `dromedary.chart` widget; Dromedary keeps no dashboards of its own.
+- Vega-Lite charts stored with their query. A chart about a period takes it as parameters, so anyone looking at it can pick another. Saved charts outlive their conversation and are placed on Atrium dashboards by the `dromedary.chart` widget; Dromedary keeps no dashboards of its own. An answer's result can be saved without a drawing and shown as a table or one figure, and the widget's chart is chosen in Atrium's dashboard editor where Atrium supports it.
 - A JSON API of 31 operations with an MCP tool for each, `openapi.json`, `@refactor-circus/dromedary-client`, and an Atrium front-end module.
 - `Dromedary::ask()`, `Dromedary::sources()` and `Dromedary::fake()`; `dromedary:schema` and `dromedary:prune`.

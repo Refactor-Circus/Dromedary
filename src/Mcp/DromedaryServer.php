@@ -9,6 +9,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\ListChartsTool;
+use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\SaveAnswerResultTool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\SaveChartTool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\ShowChartTool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\UnsaveChartTool;
@@ -79,6 +80,7 @@ final class DromedaryServer extends Server
         ShowChartTool::class,
         UpdateChartTool::class,
         SaveChartTool::class,
+        SaveAnswerResultTool::class,
         UnsaveChartTool::class,
     ];
 

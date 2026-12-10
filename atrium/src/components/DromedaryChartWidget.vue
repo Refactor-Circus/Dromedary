@@ -5,7 +5,8 @@ import type { Chart } from './api'
 
 /**
  * The `dromedary.chart` dashboard widget: one saved chart, named by the
- * placement's `chart` setting, drawn over the rows its query returns now.
+ * placement's `chart` setting, drawn over the rows its query returns now,
+ * or shown as those rows when the placement's `display` is `table`.
  * Whoever looks at the dashboard can change the period of a chart with a
  * time range, for themselves. A placement without a chart says how to get
  * one; a chart the viewer may not see, or that is no longer saved, says so.
@@ -52,7 +53,7 @@ watch(id, () => void load())
 <template>
   <div class="h-full" data-testid="dromedary-chart-widget">
     <USkeleton v-if="status === 'loading'" class="h-full min-h-24" />
-    <DromedaryChart v-else-if="status === 'ready' && chart" :chart="chart" bare />
+    <DromedaryChart v-else-if="status === 'ready' && chart" :chart="chart" :table="settings?.display === 'table'" bare />
     <UEmpty
       v-else-if="status === 'empty'"
       icon="i-lucide-chart-column"

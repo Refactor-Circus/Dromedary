@@ -29,6 +29,7 @@ declare module 'vue' {
     UInput: typeof import('@refactor-circus/atrium/ui')['UInput']
     UModal: typeof import('@refactor-circus/atrium/ui')['UModal']
     USkeleton: typeof import('@refactor-circus/atrium/ui')['USkeleton']
+    UTable: typeof import('@refactor-circus/atrium/ui')['UTable']
     UTextarea: typeof import('@refactor-circus/atrium/ui')['UTextarea']
   }
 }

@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/answers/{answer}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save what an answer found as a table, without a drawing */
+        post: operations["dromedary.charts.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/charts/{chart}": {
         parameters: {
             query?: never;
@@ -313,14 +330,11 @@ export interface components {
             id: string;
             source: string;
             title: string;
-            /** @description A Vega-Lite spec without data; its fields name the columns of the data. */
+            /** @description A Vega-Lite spec without data; its fields name the columns of the data. `{"display": "table"}` for a saved result with no drawing: show its rows as a table, and a single cell as one figure. */
             spec: Record<string, unknown>;
             query: string;
-            /**
-             * @description The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.
-             * @enum {string|null}
-             */
-            range: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time" | null;
+            /** @description The period the chart shows by default, one of: today, yesterday, last_7_days, last_30_days, last_90_days, last_12_months, this_month, last_month, this_year, all_time. Null when its query takes no time range, so it always shows the same rows. */
+            range: string | null;
             /** @description Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source. */
             saved: boolean;
             saved_at: string | null;
@@ -383,14 +397,11 @@ export interface components {
                     id: string;
                     source: string;
                     title: string;
-                    /** @description A Vega-Lite spec without data; its fields name the columns of the data. */
+                    /** @description A Vega-Lite spec without data; its fields name the columns of the data. `{"display": "table"}` for a saved result with no drawing: show its rows as a table, and a single cell as one figure. */
                     spec: Record<string, unknown>;
                     query: string;
-                    /**
-                     * @description The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.
-                     * @enum {string|null}
-                     */
-                    range: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time" | null;
+                    /** @description The period the chart shows by default, one of: today, yesterday, last_7_days, last_30_days, last_90_days, last_12_months, this_month, last_month, this_year, all_time. Null when its query takes no time range, so it always shows the same rows. */
+                    range: string | null;
                     /** @description Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source. */
                     saved: boolean;
                     saved_at: string | null;
@@ -459,14 +470,11 @@ export interface components {
                 id: string;
                 source: string;
                 title: string;
-                /** @description A Vega-Lite spec without data; its fields name the columns of the data. */
+                /** @description A Vega-Lite spec without data; its fields name the columns of the data. `{"display": "table"}` for a saved result with no drawing: show its rows as a table, and a single cell as one figure. */
                 spec: Record<string, unknown>;
                 query: string;
-                /**
-                 * @description The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.
-                 * @enum {string|null}
-                 */
-                range: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time" | null;
+                /** @description The period the chart shows by default, one of: today, yesterday, last_7_days, last_30_days, last_90_days, last_12_months, this_month, last_month, this_year, all_time. Null when its query takes no time range, so it always shows the same rows. */
+                range: string | null;
                 /** @description Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source. */
                 saved: boolean;
                 saved_at: string | null;
@@ -730,6 +738,33 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["ChartResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "dromedary.charts.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                answer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ChartResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChartResource"];
                     };
                 };
             };

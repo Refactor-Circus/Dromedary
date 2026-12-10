@@ -1,49 +1,151 @@
-import { t as e } from "./chunks/DromedaryChart-B0BSbDmN.js";
-import { AtriumNoAccess as t, atriumStatus as n, defineAtriumModule as r, integrationData as i, useAtriumIntegration as a } from "@refactor-circus/atrium";
-import { UAlert as o, UEmpty as s, USkeleton as c } from "@refactor-circus/atrium/ui";
-import { computed as l, createBlock as u, createElementBlock as d, defineComponent as f, onMounted as p, openBlock as m, ref as h, shallowRef as g, unref as _, watch as v } from "vue";
-import { useI18n as y } from "vue-i18n";
-// src/components/DromedaryChartWidget.vue?vue&type=script&setup=true&lang.ts
-var b = {
+import { t as e } from "./chunks/DromedaryChart-BC3JJsF-.js";
+import { AtriumNoAccess as t, AtriumSelect as n, atriumStatus as r, defineAtriumModule as i, integrationData as a, useAtriumIntegration as o } from "@refactor-circus/atrium";
+import { UAlert as s, UButton as c, UEmpty as l, UFormField as u, USkeleton as d } from "@refactor-circus/atrium/ui";
+import { Fragment as f, computed as p, createBlock as m, createElementBlock as h, createElementVNode as g, createTextVNode as _, createVNode as v, defineComponent as y, isRef as b, onMounted as x, openBlock as S, ref as C, shallowRef as w, toDisplayString as T, unref as E, watch as D, withCtx as O } from "vue";
+import { useI18n as k } from "vue-i18n";
+// src/components/DromedaryChartSettings.vue?vue&type=script&setup=true&lang.ts
+var A = {
+	class: "space-y-3",
+	"data-testid": "dromedary-chart-settings"
+}, j = { class: "flex justify-end" }, M = /* @__PURE__ */ y({
+	__name: "DromedaryChartSettings",
+	props: {
+		settings: {},
+		defaults: {},
+		errors: {},
+		title: {}
+	},
+	emits: ["apply"],
+	setup(e, { emit: t }) {
+		let r = e, i = t, { t: y } = k(), { client: D } = o("dromedary"), M = w([]), N = C(!0), P = C(!1), F = C(typeof r.settings.chart == "string" ? r.settings.chart : ""), I = C(r.settings.display === "table" ? "table" : "auto"), L = p(() => M.value.map((e) => ({
+			value: e.id,
+			label: `${e.title} (${e.source})`
+		}))), R = p(() => [{
+			value: "auto",
+			label: y("dromedary.settings.display_auto")
+		}, {
+			value: "table",
+			label: y("dromedary.settings.display_table")
+		}]);
+		x(async () => {
+			try {
+				M.value = D ? a(await D.GET("/charts", { params: { query: { per_page: 100 } } })).data : [];
+			} catch {
+				P.value = !0;
+			} finally {
+				N.value = !1;
+			}
+		});
+		function z() {
+			let { display: e, ...t } = r.settings;
+			i("apply", {
+				...t,
+				chart: F.value,
+				...I.value === "table" ? { display: "table" } : {}
+			});
+		}
+		return (t, r) => {
+			let i = s, a = d, o = l, p = n, x = u, C = c;
+			return S(), h("div", A, [E(P) ? (S(), m(i, {
+				key: 0,
+				color: "error",
+				variant: "subtle",
+				title: E(y)("dromedary.charts.load_failed"),
+				"data-testid": "dromedary-chart-settings-failed"
+			}, null, 8, ["title"])) : E(N) ? (S(), m(a, {
+				key: 1,
+				class: "h-10"
+			})) : E(L).length === 0 ? (S(), m(o, {
+				key: 2,
+				icon: "i-lucide-bookmark",
+				title: E(y)("dromedary.charts.empty"),
+				description: E(y)("dromedary.charts.empty_description"),
+				"data-testid": "dromedary-chart-settings-empty"
+			}, null, 8, ["title", "description"])) : (S(), h(f, { key: 3 }, [
+				v(x, {
+					label: E(y)("dromedary.settings.chart"),
+					name: "chart",
+					error: e.errors?.chart?.[0]
+				}, {
+					default: O(() => [v(p, {
+						modelValue: E(F),
+						"onUpdate:modelValue": r[0] ||= (e) => b(F) ? F.value = e : null,
+						items: E(L),
+						blank: E(y)("dromedary.settings.choose"),
+						class: "w-full",
+						"data-testid": "dromedary-chart-settings-chart"
+					}, null, 8, [
+						"modelValue",
+						"items",
+						"blank"
+					])]),
+					_: 1
+				}, 8, ["label", "error"]),
+				v(x, {
+					label: E(y)("dromedary.settings.display"),
+					name: "display"
+				}, {
+					default: O(() => [v(p, {
+						modelValue: E(I),
+						"onUpdate:modelValue": r[1] ||= (e) => b(I) ? I.value = e : null,
+						items: E(R),
+						class: "w-full",
+						"data-testid": "dromedary-chart-settings-display"
+					}, null, 8, ["modelValue", "items"])]),
+					_: 1
+				}, 8, ["label"]),
+				g("div", j, [v(C, {
+					disabled: E(F) === "",
+					"data-testid": "dromedary-chart-settings-apply",
+					onClick: z
+				}, {
+					default: O(() => [_(T(E(y)("dromedary.settings.apply")), 1)]),
+					_: 1
+				}, 8, ["disabled"])])
+			], 64))]);
+		};
+	}
+}), N = {
 	class: "h-full",
 	"data-testid": "dromedary-chart-widget"
-}, x = /* @__PURE__ */ f({
+}, P = /* @__PURE__ */ y({
 	__name: "DromedaryChartWidget",
 	props: {
 		data: {},
 		settings: {}
 	},
-	setup(r) {
-		let f = r, { t: x } = y(), { client: S } = a("dromedary"), C = g(null), w = h("loading"), T = l(() => typeof f.settings?.chart == "string" ? f.settings.chart : "");
-		async function E() {
-			if (T.value === "") w.value = "empty";
-			else if (!S) w.value = "failed";
+	setup(n) {
+		let i = n, { t: c } = k(), { client: u } = o("dromedary"), f = w(null), g = C("loading"), _ = p(() => typeof i.settings?.chart == "string" ? i.settings.chart : "");
+		async function v() {
+			if (_.value === "") g.value = "empty";
+			else if (!u) g.value = "failed";
 			else {
-				w.value = "loading";
+				g.value = "loading";
 				try {
-					C.value = i(await S.GET("/charts/{chart}", { params: { path: { chart: T.value } } })).data, w.value = "ready";
+					f.value = a(await u.GET("/charts/{chart}", { params: { path: { chart: _.value } } })).data, g.value = "ready";
 				} catch (e) {
-					let t = n(e);
-					w.value = t === 403 ? "forbidden" : t === 404 ? "gone" : "failed";
+					let t = r(e);
+					g.value = t === 403 ? "forbidden" : t === 404 ? "gone" : "failed";
 				}
 			}
 		}
-		return p(() => void E()), v(T, () => void E()), (n, r) => {
-			let i = c, a = s, l = t, f = o;
-			return m(), d("div", b, [_(w) === "loading" ? (m(), u(i, {
+		return x(() => void v()), D(_, () => void v()), (r, i) => {
+			let a = d, o = l, u = t, p = s;
+			return S(), h("div", N, [E(g) === "loading" ? (S(), m(a, {
 				key: 0,
 				class: "h-full min-h-24"
-			})) : _(w) === "ready" && _(C) ? (m(), u(e, {
+			})) : E(g) === "ready" && E(f) ? (S(), m(e, {
 				key: 1,
-				chart: _(C),
+				chart: E(f),
+				table: n.settings?.display === "table",
 				bare: ""
-			}, null, 8, ["chart"])) : _(w) === "empty" ? (m(), u(a, {
+			}, null, 8, ["chart", "table"])) : E(g) === "empty" ? (S(), m(o, {
 				key: 2,
 				icon: "i-lucide-chart-column",
-				title: _(x)("dromedary.widget.empty"),
-				description: _(x)("dromedary.widget.empty_description"),
+				title: E(c)("dromedary.widget.empty"),
+				description: E(c)("dromedary.widget.empty_description"),
 				actions: [{
-					label: _(x)("dromedary.widget.browse"),
+					label: E(c)("dromedary.widget.browse"),
 					to: "/dromedary/charts",
 					color: "neutral",
 					variant: "subtle"
@@ -53,26 +155,26 @@ var b = {
 				"title",
 				"description",
 				"actions"
-			])) : _(w) === "forbidden" ? (m(), u(l, {
+			])) : E(g) === "forbidden" ? (S(), m(u, {
 				key: 3,
 				compact: "",
 				"data-testid": "dromedary-chart-widget-forbidden"
-			})) : _(w) === "gone" ? (m(), u(f, {
+			})) : E(g) === "gone" ? (S(), m(p, {
 				key: 4,
 				color: "warning",
 				variant: "subtle",
-				title: _(x)("dromedary.widget.gone"),
+				title: E(c)("dromedary.widget.gone"),
 				"data-testid": "dromedary-chart-widget-gone"
-			}, null, 8, ["title"])) : (m(), u(f, {
+			}, null, 8, ["title"])) : (S(), m(p, {
 				key: 5,
 				color: "error",
 				variant: "subtle",
-				title: _(x)("dromedary.chart.failed"),
+				title: E(c)("dromedary.chart.failed"),
 				"data-testid": "dromedary-chart-widget-failed"
 			}, null, 8, ["title"]))]);
 		};
 	}
-}), S = { dromedary: {
+}), F = { dromedary: {
 	title: "Ask your data",
 	back: "Back",
 	ask: {
@@ -117,7 +219,8 @@ var b = {
 		verify: "Mark correct",
 		verified: "Marked correct",
 		action_failed: "That did not work.",
-		tokens: "{input} in, {output} out"
+		tokens: "{input} in, {output} out",
+		save_result: "Save result"
 	},
 	chart: {
 		failed: "The chart could not be drawn.",
@@ -125,7 +228,11 @@ var b = {
 		saved: "Saved",
 		add: "Add to dashboard",
 		refresh: "Run the query again",
-		truncated: "Showing the first rows only."
+		truncated: "Showing the first rows only.",
+		no_rows: "No rows.",
+		rename: "Rename",
+		rename_save: "Save the name",
+		rename_cancel: "Cancel"
 	},
 	knowledge: {
 		title: "Knowledge",
@@ -167,7 +274,7 @@ var b = {
 	},
 	widget: {
 		empty: "No chart chosen",
-		empty_description: "Add one from an answer, or from your saved charts.",
+		empty_description: "Edit the dashboard and open this widget's settings to choose one, or add one from an answer.",
 		browse: "Saved charts",
 		gone: "This chart is no longer saved."
 	},
@@ -186,22 +293,30 @@ var b = {
 		last_month: "Last month",
 		this_year: "This year",
 		all_time: "All time"
+	},
+	settings: {
+		chart: "Chart",
+		choose: "Choose a saved chart",
+		display: "Show as",
+		display_auto: "The chart",
+		display_table: "A table, or one figure",
+		apply: "Apply"
 	}
-} }, C = [
+} }, I = [
 	{
 		path: "/dromedary/conversations/:conversation",
 		name: "dromedary-conversations-conversation",
-		component: () => import("./chunks/_conversation_-CoHyekJS.js")
+		component: () => import("./chunks/_conversation_-CJeIDObO.js")
 	},
 	{
 		path: "/dromedary/conversations",
 		name: "dromedary-conversations",
-		component: () => import("./chunks/conversations-D4giEdyU.js")
+		component: () => import("./chunks/conversations-DA1ZLuO5.js")
 	},
 	{
 		path: "/dromedary/knowledge/:source",
 		name: "dromedary-knowledge-source",
-		component: () => import("./chunks/_source_-DHab_LnB.js")
+		component: () => import("./chunks/_source_-B0Q0LqB5.js")
 	},
 	{
 		path: "/dromedary/knowledge",
@@ -211,19 +326,27 @@ var b = {
 	{
 		path: "/dromedary/charts",
 		name: "dromedary-charts",
-		component: () => import("./chunks/charts-CLUm-gOG.js")
+		component: () => import("./chunks/charts-Dq--ZvTg.js")
 	}
-], w = {
+], L = {
 	"dromedary.conversations": "dromedary-conversations",
 	"dromedary.conversation": "dromedary-conversations-conversation",
 	"dromedary.sources": "dromedary-knowledge",
 	"dromedary.knowledge": "dromedary-knowledge-source",
 	"dromedary.charts": "dromedary-charts"
-}, T = r({
+};
+function R(e) {
+	let t = e.widgetSettings;
+	return typeof t == "function" && (t.call(e, "dromedary.chart", M), !0);
+}
+var z = i({
 	key: "dromedary",
-	routes: C,
-	screens: w,
-	widgets: { "dromedary.chart": x },
-	messages: { en: S }
+	routes: I,
+	screens: L,
+	widgets: { "dromedary.chart": P },
+	messages: { en: F },
+	setup({ atrium: e }) {
+		R(e);
+	}
 });
-export { T as default, w as screens };
+export { z as default, R as registerChartSettings, L as screens };

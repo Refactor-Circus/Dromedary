@@ -36,4 +36,10 @@ var a = [
 	width: 6,
 	height: 3
 };
-export { t as a, i, a as n, n as o, r, o as t };
+function s(e) {
+	return e.spec.display === "table";
+}
+function c(e) {
+	return e == null ? "" : typeof e == "number" ? e.toLocaleString() : String(e);
+}
+export { i as a, n as c, r as i, a as n, t as o, c as r, s, o as t };

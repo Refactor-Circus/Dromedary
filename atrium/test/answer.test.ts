@@ -290,4 +290,74 @@ describe('<DromedaryChart>', () => {
 
     expect(callsTo(calls, 'GET', '/charts/{chart}')[0]?.query).toEqual({ fresh: 'true' })
   })
+
+  it('shows a saved result as one figure when it is a single cell, and as a table otherwise', async () => {
+    mockDromedary({})
+
+    const one = await mountIntegration(DromedaryChart, 'dromedary', {
+      props: { chart: rendered({ spec: { display: 'table' }, result: { columns: ['n'], rows: [{ n: 12345 }], truncated: false } }) }
+    })
+    await settle()
+
+    expect(one.find('[data-testid="dromedary-chart-figure"]').text()).toBe((12345).toLocaleString())
+    expect(one.find('[data-testid="dromedary-chart-table"]').exists()).toBe(false)
+
+    const many = await mountIntegration(DromedaryChart, 'dromedary', { props: { chart: rendered({ spec: { display: 'table' } }) } })
+    await settle()
+
+    expect(many.find('[data-testid="dromedary-chart-figure"]').exists()).toBe(false)
+    expect(many.find('[data-testid="dromedary-chart-table"]').text()).toContain('locks')
+    expect(embed).not.toHaveBeenCalled()
+  })
+
+  it('shows a drawn chart as its rows when asked to, and says so when there are none', async () => {
+    mockDromedary({})
+
+    const wrapper = await mountIntegration(DromedaryChart, 'dromedary', { props: { chart: rendered(), table: true } })
+    await settle()
+
+    expect(wrapper.find('[data-testid="dromedary-chart-table"]').text()).toContain('exits')
+    expect(embed).not.toHaveBeenCalled()
+
+    const empty = await mountIntegration(DromedaryChart, 'dromedary', {
+      props: { chart: rendered({ result: { columns: ['line'], rows: [], truncated: false } }), table: true }
+    })
+    await settle()
+
+    expect(empty.find('[data-testid="dromedary-chart-no-rows"]').exists()).toBe(true)
+  })
+})
+
+describe('saving an answer\'s result', () => {
+  beforeEach(() => embed.mockClear())
+  afterEach(() => resetPackageApis())
+
+  it('saves the result of an answer that ran a query, once, and shows it with the charts', async () => {
+    const saved = rendered({ id: 'chart-9', title: 'Which line sells most?', spec: { display: 'table' }, saved: true })
+    const calls = mockDromedary({ 'POST /answers/{answer}/result': reply(201, { data: saved }) })
+
+    const wrapper = await mountIntegration(DromedaryAnswer, 'dromedary', { props: { answer: answer() } })
+    await settle()
+
+    await wrapper.find('[data-testid="dromedary-answer-save-result"]').trigger('click')
+    await settle()
+
+    expect(callsTo(calls, 'POST', '/answers/{answer}/result')[0]?.path).toBe('/answers/answer-1/result')
+    expect(wrapper.find('[data-testid="dromedary-chart-chart-9"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="dromedary-save-toggle"]').text()).toBe('Saved')
+    expect(wrapper.find('[data-testid="dromedary-answer-save-result"]').exists()).toBe(false)
+  })
+
+  it('offers nothing to save for an answer that ran no query, or has not settled', async () => {
+    mockDromedary({ 'GET /answers/{answer}': { data: answer({ status: 'running' }) } })
+
+    const none = await mountIntegration(DromedaryAnswer, 'dromedary', { props: { answer: answer({ steps: [] }) } })
+    const running = await mountIntegration(DromedaryAnswer, 'dromedary', { props: { answer: answer({ status: 'running' }), pollMs: 100000 } })
+    await settle()
+
+    expect(none.find('[data-testid="dromedary-answer-save-result"]').exists()).toBe(false)
+    expect(running.find('[data-testid="dromedary-answer-save-result"]').exists()).toBe(false)
+
+    running.unmount()
+  })
 })

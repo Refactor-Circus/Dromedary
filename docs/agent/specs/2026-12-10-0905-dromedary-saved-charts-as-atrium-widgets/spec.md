@@ -35,9 +35,18 @@ People want to build dashboards out of whatever they asked for. Dromedary had da
 13. OpenAPI, client and Atrium build are regenerated. README, AGENTS.md, the Boost skill and the changelog say all this.
 14. `composer test`, `ringside check`, and the module's typecheck, tests and build pass.
 
+## Addendum 2026-12-10: the three things left out
+
+15. `POST answers/{answer}/result` (`dromedary.charts.store`, `save-answer-result-tool`) saves the rows of an answer's last successful query as a saved chart whose spec is `{"display": "table"}`, for whoever may see the answer and query its source. A ranged query gets the default period. An answer with no successful query is a validation error.
+16. A chart whose spec says `display: table`, or a widget placement whose `display` setting is `table`, shows its rows: one figure for a single cell, a table otherwise, nothing drawn.
+17. The module registers a settings editor for `dromedary.chart` when the host's Atrium has `widgetSettings()`, and skips it otherwise. The editor lists the saved charts and hands back `{chart, display?}`, keeping any other setting.
+18. The Saved charts screen renames a chart in place.
+
+The editor needs an Atrium change (a module-registered settings editor per widget), built in `Atrium--2026-12-10-0935-widget-settings-components`. The module does not import anything new from the SDK, so it still builds against and loads on Atrium 3.0.0.
+
 ## Not built
 
-Choosing a chart inside Atrium's widget picker (Atrium gives a widget's component neither its placement id nor a way to save its setting), single-number and table widgets, a rename screen.
+A control to change a saved chart's default period.
 
 ## Not verified
 

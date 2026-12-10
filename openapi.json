@@ -231,6 +231,54 @@
                 }
             }
         },
+        "/answers/{answer}/result": {
+            "post": {
+                "operationId": "dromedary.charts.store",
+                "summary": "Save what an answer found as a table, without a drawing",
+                "tags": [
+                    "Chart"
+                ],
+                "parameters": [
+                    {
+                        "name": "answer",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "`ChartResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ChartResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/charts/{chart}": {
             "get": {
                 "operationId": "dromedary.charts.show",
@@ -1997,26 +2045,14 @@
                         "type": "string"
                     },
                     "spec": {
-                        "description": "A Vega-Lite spec without data; its fields name the columns of the data.",
+                        "description": "A Vega-Lite spec without data; its fields name the columns of the data. `{\"display\": \"table\"}` for a saved result with no drawing: show its rows as a table, and a single cell as one figure.",
                         "type": "object"
                     },
                     "query": {
                         "type": "string"
                     },
                     "range": {
-                        "description": "The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.",
-                        "enum": [
-                            "today",
-                            "yesterday",
-                            "last_7_days",
-                            "last_30_days",
-                            "last_90_days",
-                            "last_12_months",
-                            "this_month",
-                            "last_month",
-                            "this_year",
-                            "all_time"
-                        ],
+                        "description": "The period the chart shows by default, one of: today, yesterday, last_7_days, last_30_days, last_90_days, last_12_months, this_month, last_month, this_year, all_time. Null when its query takes no time range, so it always shows the same rows.",
                         "type": [
                             "string",
                             "null"
@@ -2244,26 +2280,14 @@
                                                 "type": "string"
                                             },
                                             "spec": {
-                                                "description": "A Vega-Lite spec without data; its fields name the columns of the data.",
+                                                "description": "A Vega-Lite spec without data; its fields name the columns of the data. `{\"display\": \"table\"}` for a saved result with no drawing: show its rows as a table, and a single cell as one figure.",
                                                 "type": "object"
                                             },
                                             "query": {
                                                 "type": "string"
                                             },
                                             "range": {
-                                                "description": "The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.",
-                                                "enum": [
-                                                    "today",
-                                                    "yesterday",
-                                                    "last_7_days",
-                                                    "last_30_days",
-                                                    "last_90_days",
-                                                    "last_12_months",
-                                                    "this_month",
-                                                    "last_month",
-                                                    "this_year",
-                                                    "all_time"
-                                                ],
+                                                "description": "The period the chart shows by default, one of: today, yesterday, last_7_days, last_30_days, last_90_days, last_12_months, this_month, last_month, this_year, all_time. Null when its query takes no time range, so it always shows the same rows.",
                                                 "type": [
                                                     "string",
                                                     "null"
@@ -2539,26 +2563,14 @@
                                     "type": "string"
                                 },
                                 "spec": {
-                                    "description": "A Vega-Lite spec without data; its fields name the columns of the data.",
+                                    "description": "A Vega-Lite spec without data; its fields name the columns of the data. `{\"display\": \"table\"}` for a saved result with no drawing: show its rows as a table, and a single cell as one figure.",
                                     "type": "object"
                                 },
                                 "query": {
                                     "type": "string"
                                 },
                                 "range": {
-                                    "description": "The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.",
-                                    "enum": [
-                                        "today",
-                                        "yesterday",
-                                        "last_7_days",
-                                        "last_30_days",
-                                        "last_90_days",
-                                        "last_12_months",
-                                        "this_month",
-                                        "last_month",
-                                        "this_year",
-                                        "all_time"
-                                    ],
+                                    "description": "The period the chart shows by default, one of: today, yesterday, last_7_days, last_30_days, last_90_days, last_12_months, this_month, last_month, this_year, all_time. Null when its query takes no time range, so it always shows the same rows.",
                                     "type": [
                                         "string",
                                         "null"

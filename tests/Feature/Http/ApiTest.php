@@ -41,7 +41,7 @@ it('answers guests 401 on every route', function (string $method, string $uri): 
     ['GET', '/sources/shop/verified-queries'], ['POST', '/sources/shop/verified-queries'], ['GET', '/verified-queries/x'],
     ['PATCH', '/verified-queries/x'], ['DELETE', '/verified-queries/x'], ['GET', '/sources/shop/table-notes'],
     ['POST', '/sources/shop/table-notes'], ['PATCH', '/table-notes/x'], ['DELETE', '/table-notes/x'], ['GET', '/charts/x'],
-    ['GET', '/charts'], ['PATCH', '/charts/x'], ['POST', '/charts/x/save'], ['DELETE', '/charts/x/save'],
+    ['GET', '/charts'], ['POST', '/answers/x/result'], ['PATCH', '/charts/x'], ['POST', '/charts/x/save'], ['DELETE', '/charts/x/save'],
 ]);
 
 it('lists and shows sources to those who may query them', function (): void {
@@ -323,4 +323,45 @@ it('shows a chart for the period asked for', function (): void {
     $this->getJson(API.'/charts/'.$chart->uuid.'?range=sometime')->assertUnprocessable()->assertJsonValidationErrors(['range']);
     $this->getJson(API.'/charts/'.$chart->uuid.'?from=2026-02-01')->assertUnprocessable()->assertJsonValidationErrors(['to']);
     $this->getJson(API.'/charts/'.$chart->uuid.'?from=2026-02-01&to=2026-01-01')->assertUnprocessable()->assertJsonValidationErrors(['to']);
+});
+
+it('saves what an answer found as a table anyone who may query the source can see', function (): void {
+    $permissions = FakePermissions::install();
+    $ada = member('Ada Lovelace', $permissions);
+    $answer = answered($ada);
+
+    $this->actingAs(member('Grace Hopper', $permissions));
+    $this->postJson(API.'/answers/'.$answer->uuid.'/result')->assertForbidden();
+
+    $this->actingAs($ada);
+
+    $saved = $this->postJson(API.'/answers/'.$answer->uuid.'/result')->assertCreated()
+        ->assertJsonPath('data.title', 'How many products?')
+        ->assertJsonPath('data.spec', ['display' => 'table'])
+        ->assertJsonPath('data.query', 'SELECT COUNT(*) AS n FROM products')
+        ->assertJsonPath('data.range', null)
+        ->assertJsonPath('data.saved', true)
+        ->json('data.id');
+
+    $this->actingAs(member('Alan Turing', $permissions));
+    $this->getJson(API.'/charts/'.$saved)->assertOk()->assertJsonPath('data.result.rows', [['n' => 3]]);
+    $this->getJson(API.'/charts')->assertOk()->assertJsonPath('data.0.id', $saved);
+});
+
+it('gives a saved result with a time range the default period, and refuses an answer with nothing to save', function (): void {
+    $admin = admin();
+    $this->actingAs($admin);
+
+    AnalystAgent::fake([
+        new ToolCall('c1', 'run-query', ['query' => 'SELECT COUNT(*) AS n FROM orders WHERE ordered_on >= :from AND ordered_on < :to', 'range' => 'all_time']),
+        'Four orders.',
+        'Nothing to run.',
+    ]);
+
+    $ranged = Dromedary::ask('shop', 'How many orders?', $admin)->refresh();
+    $empty = Dromedary::ask('shop', 'And?', $admin)->refresh();
+
+    $this->postJson(API.'/answers/'.$ranged->uuid.'/result')->assertCreated()->assertJsonPath('data.range', 'last_30_days');
+    $this->postJson(API.'/answers/'.$empty->uuid.'/result')->assertUnprocessable()->assertJsonValidationErrors(['answer']);
+    $this->postJson(API.'/answers/nope/result')->assertNotFound();
 });

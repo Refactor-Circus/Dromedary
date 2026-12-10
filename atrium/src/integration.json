@@ -33,7 +33,7 @@
     {
       "key": "dromedary.chart",
       "label": "Chart",
-      "description": "A saved Dromedary chart, drawn over the rows its query returns now. Add one from an answer or from Saved charts.",
+      "description": "A saved Dromedary chart, table or figure, live from the rows its query returns now.",
       "icon": "i-lucide-chart-column",
       "size": {
         "width": 6,

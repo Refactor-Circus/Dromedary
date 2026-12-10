@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { integrationData, useAtriumIntegration } from '@refactor-circus/atrium'
-import { RANGES, type Chart } from './api'
+import { RANGES, cell, isTable, type Chart } from './api'
 
 /**
  * One chart: its Vega-Lite spec drawn over the rows its query returns now
  * (`dromedary.charts.show`, unless the chart came with them). A chart whose
  * query takes a time range offers the named periods and two dates of the
  * viewer's own; choosing one asks for that period's rows. The choice is the
- * viewer's and is not stored. The spec is the analyst's, so it is drawn with
+ * viewer's and is not stored. A chart without a drawing (a saved result),
+ * or one asked to, shows its rows: one figure for a single cell, a table
+ * otherwise. The spec is the analyst's, so it is drawn with
  * Vega's expression interpreter (nothing is evaluated as JavaScript) and a
  * loader that loads nothing: the only data a chart can show is its own
  * query's.
@@ -16,6 +18,8 @@ const props = defineProps<{
   chart: Chart
   /** Without a card around it, for a place that has its own, such as a dashboard widget. */
   bare?: boolean
+  /** Show the rows instead of the drawing. A chart without a drawing always does. */
+  table?: boolean
 }>()
 
 const { t } = useI18n()
@@ -32,6 +36,16 @@ const from = ref('')
 const to = ref('')
 
 const ranged = computed(() => props.chart.range !== null && props.chart.range !== undefined)
+const asRows = computed(() => props.table === true || isTable(props.chart))
+const columns = computed(() => shown.value?.result?.columns ?? [])
+const rows = computed(() => (shown.value?.result?.rows ?? []) as Record<string, unknown>[])
+/** One table column per result column, read by its exact name: a name may hold dots. */
+const tableColumns = computed(() => columns.value.map(column => ({
+  id: column,
+  header: column,
+  accessorFn: (row: Record<string, unknown>) => cell(row[column])
+})))
+const figure = computed(() => columns.value.length === 1 && rows.value.length === 1 ? rows.value[0]![columns.value[0]!] : undefined)
 const ranges = computed(() => [
   ...RANGES.map(value => ({ value, label: t(`dromedary.range.${value}`) })),
   { value: CUSTOM, label: t('dromedary.range.custom') }
@@ -80,6 +94,13 @@ async function draw(fresh = false): Promise<void> {
       return
     }
 
+    if (asRows.value) {
+      finalize?.()
+      finalize = null
+
+      return
+    }
+
     const [{ default: embed }, { expressionInterpreter }] = await Promise.all([import('vega-embed'), import('vega-interpreter')])
 
     if (!target.value) {
@@ -114,7 +135,7 @@ watch(() => props.chart.id, () => {
 
   void draw()
 })
-watch([range, from, to], () => void draw())
+watch([range, from, to, asRows], () => void draw())
 onBeforeUnmount(() => finalize?.())
 </script>
 
@@ -137,7 +158,12 @@ onBeforeUnmount(() => finalize?.())
 
     <UAlert v-if="failure" color="error" variant="subtle" :title="failure" data-testid="dromedary-chart-failed" />
     <USkeleton v-else-if="pending" class="h-48" />
-    <div ref="target" class="w-full" data-testid="dromedary-chart-canvas" />
+    <template v-else-if="asRows">
+      <p v-if="figure !== undefined" class="text-4xl font-semibold tabular-nums" data-testid="dromedary-chart-figure">{{ cell(figure) }}</p>
+      <p v-else-if="rows.length === 0" class="text-sm text-muted" data-testid="dromedary-chart-no-rows">{{ t('dromedary.chart.no_rows') }}</p>
+      <UTable v-else :data="rows" :columns="tableColumns" sticky class="min-h-0 flex-1" data-testid="dromedary-chart-table" />
+    </template>
+    <div v-show="!asRows" ref="target" class="w-full" data-testid="dromedary-chart-canvas" />
     <p v-if="shown?.result?.truncated" class="mt-2 text-sm text-muted" data-testid="dromedary-chart-truncated">{{ t('dromedary.chart.truncated') }}</p>
   </div>
 </template>

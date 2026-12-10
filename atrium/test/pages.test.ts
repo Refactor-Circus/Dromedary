@@ -3,7 +3,9 @@ import ConversationPage from '../src/pages/conversations/[conversation].vue'
 import ConversationsPage from '../src/pages/conversations/index.vue'
 import ChartsPage from '../src/pages/charts/index.vue'
 import DromedaryAddToDashboard from '../src/components/DromedaryAddToDashboard.vue'
+import DromedaryChartSettings from '../src/components/DromedaryChartSettings.vue'
 import DromedaryChartWidget from '../src/components/DromedaryChartWidget.vue'
+import { registerChartSettings } from '../src/atrium'
 import KnowledgePage from '../src/pages/knowledge/[source].vue'
 import SourcesPage from '../src/pages/knowledge/index.vue'
 import { answer, callsTo, chart, conversation, definition, mockDromedary, page, question, rendered, screenFor, shop, tableNote, verifiedQuery } from './dromedary'
@@ -498,3 +500,97 @@ describe('<DromedaryAddToDashboard>', () => {
     wrapper.unmount()
   })
 })
+
+describe('renaming a saved chart', () => {
+  it('renames it in place', async () => {
+    const saved = rendered({ saved: true, saved_at: '2026-12-02T09:00:00Z' })
+    const calls = mockDromedary({ 'GET /charts': page([saved]), 'PATCH /charts/{chart}': { data: chart({ saved: true, title: 'Sales by line' }) } })
+
+    const wrapper = await mountIntegration(ChartsPage, 'dromedary', { route: '/dromedary/charts' })
+    await settle()
+
+    await wrapper.find('[data-testid="dromedary-rename-start"]').trigger('click')
+    await wrapper.find('[data-testid="dromedary-rename-title"]').setValue('Sales by line')
+    await wrapper.find('[data-testid="dromedary-rename-save"]').trigger('click')
+    await settle()
+
+    expect(callsTo(calls, 'PATCH', '/charts/{chart}')[0]?.body).toEqual({ title: 'Sales by line' })
+    expect(wrapper.find('[data-testid="dromedary-chart-title"]').text()).toBe('Sales by line')
+    expect(wrapper.find('[data-testid="dromedary-rename-title"]').exists()).toBe(false)
+  })
+
+  it('says so when the viewer may not rename it, and can be cancelled', async () => {
+    mockDromedary({ 'GET /charts': page([rendered({ saved: true })]), 'PATCH /charts/{chart}': reply(403) })
+
+    const wrapper = await mountIntegration(ChartsPage, 'dromedary', { route: '/dromedary/charts' })
+    await settle()
+
+    await wrapper.find('[data-testid="dromedary-rename-start"]').trigger('click')
+    await wrapper.find('[data-testid="dromedary-rename-title"]').setValue('Mine now')
+    await wrapper.find('[data-testid="dromedary-rename-save"]').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[data-testid="dromedary-rename-failed"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="dromedary-rename-cancel"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="dromedary-chart-title"]').text()).toBe('Revenue by line')
+  })
+})
+
+describe('the dromedary.chart widget\'s settings editor', () => {
+  it('offers the saved charts and hands back the chosen one, as a chart or as its rows', async () => {
+    const calls = mockDromedary({ 'GET /charts': page([chart({ saved: true }), chart({ id: 'chart-2', title: 'Open orders', saved: true })]) })
+
+    const wrapper = await mountIntegration(DromedaryChartSettings, 'dromedary', { props: { settings: { chart: 'chart-1', display: 'table', kept: 1 } } })
+    await settle()
+
+    expect(callsTo(calls, 'GET', '/charts')[0]?.query).toEqual({ per_page: '100' })
+    expect(selectValues(wrapper, 'dromedary-chart-settings-chart')).toEqual(['', 'chart-1', 'chart-2'])
+
+    await chooseOption(wrapper, 'dromedary-chart-settings-chart', 'chart-2')
+    await wrapper.find('[data-testid="dromedary-chart-settings-apply"]').trigger('click')
+
+    await chooseOption(wrapper, 'dromedary-chart-settings-display', 'auto')
+    await wrapper.find('[data-testid="dromedary-chart-settings-apply"]').trigger('click')
+
+    expect(wrapper.emitted('apply')).toEqual([[{ kept: 1, chart: 'chart-2', display: 'table' }], [{ kept: 1, chart: 'chart-2' }]])
+  })
+
+  it('says so when there is nothing saved to choose, and when the charts cannot be read', async () => {
+    mockDromedary({ 'GET /charts': page([]) })
+
+    const empty = await mountIntegration(DromedaryChartSettings, 'dromedary', { props: { settings: {} } })
+    await settle()
+
+    expect(empty.find('[data-testid="dromedary-chart-settings-empty"]').exists()).toBe(true)
+
+    resetPackageApis()
+    mockDromedary({ 'GET /charts': reply(500) })
+
+    const failed = await mountIntegration(DromedaryChartSettings, 'dromedary', { props: { settings: {} } })
+    await settle()
+
+    expect(failed.find('[data-testid="dromedary-chart-settings-failed"]').exists()).toBe(true)
+  })
+
+  it('is registered on an Atrium that takes widget settings editors, and skipped on one that does not', () => {
+    const registered = new Map<string, unknown>()
+    const atrium = { widgetSettings(key: string, component: unknown) { registered.set(key, component) } }
+
+    expect(registerChartSettings(atrium)).toBe(true)
+    expect(registered.get('dromedary.chart')).toBe(DromedaryChartSettings)
+    expect(registerChartSettings({})).toBe(false)
+  })
+
+  it('shows the rows of a placement set to a table', async () => {
+    mockDromedary({ 'GET /charts/{chart}': { data: rendered({ saved: true }) } })
+
+    const wrapper = await mountIntegration(DromedaryChartWidget, 'dromedary', { props: { data: {}, settings: { chart: 'chart-1', display: 'table' } } })
+    await settle()
+
+    expect(wrapper.find('[data-testid="dromedary-chart-table"]').exists()).toBe(true)
+    expect(embed).not.toHaveBeenCalled()
+  })
+})
+

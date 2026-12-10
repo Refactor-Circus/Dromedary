@@ -143,6 +143,8 @@ Showing a chart (`dromedary.charts.show`) re-runs its query through the same gua
 
 **Saved charts.** A chart belongs to its answer and goes when the conversation does, unless it is saved (`dromedary.charts.save`). A saved chart is listed (`dromedary.charts.index`), outlives its conversation, and is seen by everyone who may query its source, so it can sit on a shared dashboard. Whoever saved it, and holders of `dromedary.charts.manage`, can rename it, change its default period and stop keeping it.
 
+**Results without a drawing.** An answer that needed no chart, such as a count, can be saved too (`dromedary.charts.store`): the rows of its last successful query are kept as a saved chart whose spec is `{"display": "table"}`. It is shown as a table, and as one figure when it is a single value.
+
 **Dashboards are Atrium's.** Dromedary has no dashboards of its own. Its Atrium module declares one widget, `dromedary.chart`, whose only setting is a chart id: each placement of it draws one saved chart, live, with the period control for whoever is looking. People build dashboards in Atrium out of whatever they asked for, beside every other package's widgets, and share them with Atrium's sharing. Without Atrium, the saved charts and the two chart endpoints are what you build a dashboard from.
 
 ## API
@@ -175,6 +177,7 @@ Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `
 | PATCH | `table-notes/{tableNote}` | `dromedary.table-notes.update` | `update-table-note-tool` |
 | DELETE | `table-notes/{tableNote}` | `dromedary.table-notes.destroy` | `delete-table-note-tool` |
 | GET | `charts` | `dromedary.charts.index` | `list-charts-tool` |
+| POST | `answers/{answer}/result` | `dromedary.charts.store` | `save-answer-result-tool` |
 | GET | `charts/{chart}` | `dromedary.charts.show` | `show-chart-tool` |
 | PATCH | `charts/{chart}` | `dromedary.charts.update` | `update-chart-tool` |
 | POST | `charts/{chart}/save` | `dromedary.charts.save` | `save-chart-tool` |
@@ -229,9 +232,10 @@ After changing a route, a request rule, a Data `rules()` or a resource, run `com
 
 Dromedary's PHP ships no screens. Its Atrium module (JavaScript only, built from `atrium/` to `dist/atrium/` and declared in `composer.json` under `extra.atrium`) gives Atrium three navigation items and a dashboard widget:
 
-- **Ask**: the question box and your conversations. A conversation shows each answer as it is worked out, the steps behind it with their queries, its charts, and buttons to cancel it, mark it correct, save a chart and add it to a dashboard.
-- **Saved charts**: every saved chart you may see, drawn over the rows its query returns now, with the same buttons.
-- **The `dromedary.chart` widget**: one saved chart on an Atrium dashboard. "Add to dashboard" saves the chart, then adds the widget to a dashboard you may change, or to a new one, after what is already there. A chart with a time range has a period control and every chart a refresh button; the period a viewer picks is theirs and is not stored. A widget added from Atrium's own picker starts empty and points to the saved charts, because Atrium gives a widget no way to choose its own setting.
+- **Ask**: the question box and your conversations. A conversation shows each answer as it is worked out, the steps behind it with their queries, its charts, and buttons to cancel it, mark it correct, save a chart or the result itself, and add either to a dashboard.
+- **Saved charts**: every saved chart you may see, drawn over the rows its query returns now, with the same buttons and a pencil to rename it.
+- **The `dromedary.chart` widget**: one saved chart on an Atrium dashboard. "Add to dashboard" saves the chart, then adds the widget to a dashboard you may change, or to a new one, after what is already there. A chart with a time range has a period control and every chart a refresh button; the period a viewer picks is theirs and is not stored. The widget can also show a chart as its rows (a table, or one figure for a single value), which is how a saved result is always shown.
+- **The widget's settings.** On an Atrium that lets a module give a widget its own settings editor (`widgetSettings`, added after Atrium 3.0.0), adding the widget from Atrium's picker opens a list of the saved charts to choose from, and its settings button reopens it. On Atrium 3.0.0 that editor is not offered: the widget starts empty there, and "Add to dashboard" is the way to place a chart.
 - **Knowledge**: definitions, verified queries and table notes per source.
 
 Charts are drawn with Vega's expression interpreter and a loader that loads nothing, so a spec is never evaluated as JavaScript and can show only its own query's rows. To change the module: `cd atrium && pnpm install && pnpm typecheck && pnpm test && pnpm build`, then commit `atrium/` and `dist/atrium/` together.
@@ -259,7 +263,7 @@ The package's own suite: `composer test` (PHPStan, Pint, 100% type coverage, Pes
 
 ## Not built yet
 
-An evaluation harness (question sets with known answers, run on every prompt version), embedding-backed retrieval, live streaming of an answer, token budgets, scheduled reports, picking a chart from inside Atrium's widget picker, single-number and table widgets, and a screen to rename a saved chart (the API and the MCP tool do it).
+An evaluation harness (question sets with known answers, run on every prompt version), embedding-backed retrieval, live streaming of an answer, token budgets, scheduled reports, and a control to change a saved chart's default period (the API and the MCP tool do it).
 
 ## License
 

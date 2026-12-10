@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { integrationData, useAtriumIntegration } from '@refactor-circus/atrium'
 import DromedaryChart from '../../components/DromedaryChart.vue'
+import DromedaryRename from '../../components/DromedaryRename.vue'
 import DromedarySave from '../../components/DromedarySave.vue'
 import type { Chart } from '../../components/api'
 
 /**
  * The `dromedary.charts` screen: the saved charts of the sources the viewer
  * may query (`dromedary.charts.index`), each drawn over the rows its query
- * returns now, with the controls to place it on a dashboard or stop keeping
- * it.
+ * returns now, with the controls to rename it, place it on a dashboard or
+ * stop keeping it.
  */
 const { t } = useI18n()
 const { client } = useAtriumIntegration('dromedary')
@@ -43,6 +44,11 @@ function changed(chart: Chart): void {
   }
 }
 
+/** A renamed chart keeps its place and its rows. */
+function renamed(chart: Chart): void {
+  charts.value = charts.value.map(other => other.id === chart.id ? { ...other, title: chart.title } : other)
+}
+
 onMounted(() => void load())
 </script>
 
@@ -67,6 +73,7 @@ onMounted(() => void load())
           <div v-else class="grid gap-4 lg:grid-cols-2" data-testid="dromedary-charts">
             <DromedaryChart v-for="chart in charts" :key="chart.id" :chart="chart">
               <template #actions>
+                <DromedaryRename :chart="chart" @changed="renamed" />
                 <DromedarySave :chart="chart" @changed="changed" />
               </template>
             </DromedaryChart>

@@ -7,6 +7,7 @@ use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Mcp\Server\Registrar;
 use RefactorCircus\Dromedary\Domains\Analysis\Agents\AnalystAgent;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\ListChartsTool;
+use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\SaveAnswerResultTool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\SaveChartTool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\ShowChartTool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\UnsaveChartTool;
@@ -57,8 +58,8 @@ it('serves one tool per api operation, each with an output schema', function ():
     // Every route but the history, which Keen serves and gives its own tool.
     $routes = array_filter(array_keys(app('router')->getRoutes()->getRoutesByName()), fn (string $name): bool => str_starts_with($name, 'dromedary.') && $name !== 'dromedary.history.index');
 
-    expect(DromedaryServer::TOOLS)->toHaveCount(28)
-        ->and($routes)->toHaveCount(28)
+    expect(DromedaryServer::TOOLS)->toHaveCount(29)
+        ->and($routes)->toHaveCount(29)
         ->and(parityGaps())->toBe([]);
 
     foreach (DromedaryServer::TOOLS as $tool) {
@@ -167,6 +168,19 @@ it('shows, saves, lists, changes and unsaves charts', function (): void {
         ->and(tool(ListChartsTool::class)['data'][0]['title'])->toBe('Revenue')
         ->and(tool(UpdateChartTool::class, ['chart' => $chart->uuid, 'title' => 'Sales', 'range' => 'this_year'])['data'])->toMatchArray(['title' => 'Sales', 'range' => 'this_year'])
         ->and(tool(UnsaveChartTool::class, ['chart' => $chart->uuid])['data']['saved'])->toBeFalse();
+});
+
+it('saves an answer\'s result as a table', function (): void {
+    $admin = admin();
+    $this->actingAs($admin);
+
+    AnalystAgent::fake([new ToolCall('c1', 'run-query', ['query' => 'SELECT COUNT(*) AS n FROM products']), 'Three.']);
+
+    $answer = Dromedary::ask('shop', 'How many products?', $admin);
+    $saved = tool(SaveAnswerResultTool::class, ['answer' => $answer->uuid])['data'];
+
+    expect($saved)->toMatchArray(['title' => 'How many products?', 'spec' => ['display' => 'table'], 'saved' => true])
+        ->and(tool(ShowChartTool::class, ['chart' => $saved['id']])['data']['result']['rows'])->toBe([['n' => 3]]);
 });
 
 it('checks the same policies as the api', function (): void {

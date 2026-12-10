@@ -44,7 +44,8 @@
       "verify": "Mark correct",
       "verified": "Marked correct",
       "action_failed": "That did not work.",
-      "tokens": "{input} in, {output} out"
+      "tokens": "{input} in, {output} out",
+      "save_result": "Save result"
     },
     "chart": {
       "failed": "The chart could not be drawn.",
@@ -52,7 +53,11 @@
       "saved": "Saved",
       "add": "Add to dashboard",
       "refresh": "Run the query again",
-      "truncated": "Showing the first rows only."
+      "truncated": "Showing the first rows only.",
+      "no_rows": "No rows.",
+      "rename": "Rename",
+      "rename_save": "Save the name",
+      "rename_cancel": "Cancel"
     },
     "knowledge": {
       "title": "Knowledge",
@@ -94,7 +99,7 @@
     },
     "widget": {
       "empty": "No chart chosen",
-      "empty_description": "Add one from an answer, or from your saved charts.",
+      "empty_description": "Edit the dashboard and open this widget's settings to choose one, or add one from an answer.",
       "browse": "Saved charts",
       "gone": "This chart is no longer saved."
     },
@@ -113,6 +118,14 @@
       "last_month": "Last month",
       "this_year": "This year",
       "all_time": "All time"
+    },
+    "settings": {
+      "chart": "Chart",
+      "choose": "Choose a saved chart",
+      "display": "Show as",
+      "display_auto": "The chart",
+      "display_table": "A table, or one figure",
+      "apply": "Apply"
     }
   }
 }

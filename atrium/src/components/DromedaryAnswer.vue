@@ -2,7 +2,7 @@
 import { integrationData, useAtriumIntegration } from '@refactor-circus/atrium'
 import DromedaryChart from './DromedaryChart.vue'
 import DromedarySave from './DromedarySave.vue'
-import { isSettled, statusColor, type Message } from './api'
+import { isSettled, isTable, statusColor, type Chart, type Message } from './api'
 
 /**
  * One answer: its status, the written analysis, the steps the analyst took
@@ -24,6 +24,10 @@ let timer: ReturnType<typeof setTimeout> | null = null
 const settled = computed(() => isSettled(current.value.status))
 const steps = computed(() => current.value.steps ?? [])
 const charts = computed(() => current.value.charts ?? [])
+/** An answer that ran a query can have its result saved, once: a chart without a drawing. */
+const savable = computed(() => current.value.status === 'answered'
+  && steps.value.some(step => step.tool === 'run-query' && step.error === null)
+  && !charts.value.some(isTable))
 const usage = computed(() => current.value.usage as { input_tokens?: number, output_tokens?: number } | null)
 
 async function refresh(): Promise<void> {
@@ -81,6 +85,25 @@ watch(() => props.answer, (answer) => {
   schedule()
 })
 
+async function saveResult(): Promise<void> {
+  if (!client) {
+    return
+  }
+
+  acting.value = true
+  failed.value = false
+
+  try {
+    const chart: Chart = integrationData(await client.POST('/answers/{answer}/result', { params: { path: { answer: current.value.id } } })).data
+
+    current.value = { ...current.value, charts: [...charts.value, chart] }
+  } catch {
+    failed.value = true
+  } finally {
+    acting.value = false
+  }
+}
+
 onMounted(schedule)
 onBeforeUnmount(() => {
   if (timer !== null) {
@@ -100,6 +123,9 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <UButton v-if="!settled" size="sm" color="neutral" variant="ghost" icon="i-lucide-square" :loading="acting" data-testid="dromedary-answer-cancel" @click="act('cancel')">
             {{ t('dromedary.answer.cancel') }}
+          </UButton>
+          <UButton v-if="savable" size="sm" color="neutral" variant="subtle" icon="i-lucide-table" :loading="acting" data-testid="dromedary-answer-save-result" @click="saveResult">
+            {{ t('dromedary.answer.save_result') }}
           </UButton>
           <UButton v-if="current.status === 'answered' && !current.verified" size="sm" color="neutral" variant="subtle" icon="i-lucide-check" :loading="acting" data-testid="dromedary-answer-verify" @click="act('verify')">
             {{ t('dromedary.answer.verify') }}

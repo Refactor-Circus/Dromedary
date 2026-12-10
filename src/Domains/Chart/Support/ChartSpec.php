@@ -24,6 +24,14 @@ final class ChartSpec
      *
      * @var list<string>
      */
+    /**
+     * The spec of a saved result that has no drawing: its rows are shown as
+     * a table, and a single cell as one figure.
+     *
+     * @var array{display: string}
+     */
+    public const array TABLE = ['display' => 'table'];
+
     private const array TOP = ['$schema', 'title', 'description', 'mark', 'encoding', 'layer', 'width', 'height'];
 
     /**

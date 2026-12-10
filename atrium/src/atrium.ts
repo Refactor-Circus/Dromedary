@@ -7,6 +7,7 @@
 // which the `dromedary.chart` widget draws on Atrium's dashboards.
 import './atrium.css'
 import { defineAtriumModule } from '@refactor-circus/atrium'
+import DromedaryChartSettings from './components/DromedaryChartSettings.vue'
 import DromedaryChartWidget from './components/DromedaryChartWidget.vue'
 import dromedary_en from './locales/dromedary.en.json'
 import { routes } from './routes'
@@ -20,11 +21,31 @@ export const screens: Record<string, string> = {
   'dromedary.charts': 'dromedary-charts'
 }
 
+/**
+ * Gives the chart widget its settings editor, on an Atrium that takes one
+ * (`useAtrium().widgetSettings()`). An older Atrium has no such method: the
+ * widget still draws, and its chart is chosen with "Add to dashboard".
+ */
+export function registerChartSettings(atrium: object): boolean {
+  const register = (atrium as { widgetSettings?: (key: string, component: unknown) => unknown }).widgetSettings
+
+  if (typeof register !== 'function') {
+    return false
+  }
+
+  register.call(atrium, 'dromedary.chart', DromedaryChartSettings)
+
+  return true
+}
+
 /** Dromedary's Atrium module, registered while the dromedary integration is active. */
 export default defineAtriumModule({
   key: 'dromedary',
   routes,
   screens,
   widgets: { 'dromedary.chart': DromedaryChartWidget },
-  messages: { en: dromedary_en }
+  messages: { en: dromedary_en },
+  setup({ atrium }) {
+    registerChartSettings(atrium)
+  }
 })

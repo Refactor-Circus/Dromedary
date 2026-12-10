@@ -56,3 +56,17 @@ export const RANGES: ChartRange[] = [
 
 /** The widget a saved chart is placed on an Atrium dashboard as, and its size there. */
 export const CHART_WIDGET = { key: 'dromedary.chart', width: 6, height: 3 } as const
+
+/** Whether a chart has no drawing: a saved result, shown as its rows. */
+export function isTable(chart: Chart): boolean {
+  return (chart.spec as { display?: unknown }).display === 'table'
+}
+
+/** A cell as text: figures grouped, nothing for null. */
+export function cell(value: unknown): string {
+  if (value === null || value === undefined) {
+    return ''
+  }
+
+  return typeof value === 'number' ? value.toLocaleString() : String(value)
+}
