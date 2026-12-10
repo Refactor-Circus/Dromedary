@@ -21,18 +21,15 @@ it('serves exactly these routes', function (): void {
         'dromedary.answers.cancel' => 'POST api/dromedary/answers/{answer}/cancel',
         'dromedary.answers.show' => 'GET api/dromedary/answers/{answer}',
         'dromedary.answers.verify' => 'POST api/dromedary/answers/{answer}/verify',
+        'dromedary.charts.index' => 'GET api/dromedary/charts',
+        'dromedary.charts.save' => 'POST api/dromedary/charts/{chart}/save',
         'dromedary.charts.show' => 'GET api/dromedary/charts/{chart}',
+        'dromedary.charts.unsave' => 'DELETE api/dromedary/charts/{chart}/save',
+        'dromedary.charts.update' => 'PATCH api/dromedary/charts/{chart}',
         'dromedary.conversations.destroy' => 'DELETE api/dromedary/conversations/{conversation}',
         'dromedary.conversations.index' => 'GET api/dromedary/conversations',
         'dromedary.conversations.show' => 'GET api/dromedary/conversations/{conversation}',
         'dromedary.conversations.store' => 'POST api/dromedary/conversations',
-        'dromedary.dashboards.destroy' => 'DELETE api/dromedary/dashboards/{dashboard}',
-        'dromedary.dashboards.index' => 'GET api/dromedary/dashboards',
-        'dromedary.dashboards.pin' => 'POST api/dromedary/dashboards/{dashboard}/charts',
-        'dromedary.dashboards.show' => 'GET api/dromedary/dashboards/{dashboard}',
-        'dromedary.dashboards.store' => 'POST api/dromedary/dashboards',
-        'dromedary.dashboards.unpin' => 'DELETE api/dromedary/dashboards/{dashboard}/charts/{chart}',
-        'dromedary.dashboards.update' => 'PATCH api/dromedary/dashboards/{dashboard}',
         'dromedary.definitions.destroy' => 'DELETE api/dromedary/definitions/{definition}',
         'dromedary.definitions.index' => 'GET api/dromedary/sources/{source}/definitions',
         'dromedary.definitions.show' => 'GET api/dromedary/definitions/{definition}',
@@ -60,13 +57,13 @@ it('serves exactly these tools', function (): void {
     sort($names);
 
     expect($names)->toBe([
-        'ask-question-tool', 'cancel-answer-tool', 'create-dashboard-tool', 'create-definition-tool', 'create-table-note-tool',
-        'create-verified-query-tool', 'delete-conversation-tool', 'delete-dashboard-tool', 'delete-definition-tool',
-        'delete-table-note-tool', 'delete-verified-query-tool', 'list-conversations-tool', 'list-dashboards-tool',
-        'list-definitions-tool', 'list-sources-tool', 'list-table-notes-tool', 'list-verified-queries-tool', 'pin-chart-tool',
-        'show-answer-tool', 'show-chart-tool', 'show-conversation-tool', 'show-dashboard-tool', 'show-definition-tool',
-        'show-source-tool', 'show-verified-query-tool', 'unpin-chart-tool', 'update-dashboard-tool', 'update-definition-tool',
-        'update-table-note-tool', 'update-verified-query-tool', 'verify-answer-tool',
+        'ask-question-tool', 'cancel-answer-tool', 'create-definition-tool', 'create-table-note-tool',
+        'create-verified-query-tool', 'delete-conversation-tool', 'delete-definition-tool', 'delete-table-note-tool',
+        'delete-verified-query-tool', 'list-charts-tool', 'list-conversations-tool', 'list-definitions-tool',
+        'list-sources-tool', 'list-table-notes-tool', 'list-verified-queries-tool', 'save-chart-tool',
+        'show-answer-tool', 'show-chart-tool', 'show-conversation-tool', 'show-definition-tool',
+        'show-source-tool', 'show-verified-query-tool', 'unsave-chart-tool', 'update-chart-tool',
+        'update-definition-tool', 'update-table-note-tool', 'update-verified-query-tool', 'verify-answer-tool',
     ]);
 });
 

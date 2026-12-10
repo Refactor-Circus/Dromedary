@@ -53,7 +53,7 @@ final class ConversationController
     }
 
     /**
-     * Delete a conversation. Charts pinned to a dashboard are kept.
+     * Delete a conversation. Saved charts are kept.
      *
      * @response 204
      */

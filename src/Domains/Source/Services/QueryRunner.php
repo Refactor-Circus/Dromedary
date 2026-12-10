@@ -7,8 +7,10 @@ namespace RefactorCircus\Dromedary\Domains\Source\Services;
 use Illuminate\Contracts\Config\Repository;
 use RefactorCircus\Dromedary\Domains\Source\Contracts\Engine;
 use RefactorCircus\Dromedary\Domains\Source\Exceptions\QueryFailedException;
+use RefactorCircus\Dromedary\Domains\Source\Exceptions\QueryRejectedException;
 use RefactorCircus\Dromedary\Domains\Source\Support\QueryResult;
 use RefactorCircus\Dromedary\Domains\Source\Support\Source;
+use RefactorCircus\Dromedary\Domains\Source\Support\TimeRange;
 use RefactorCircus\Dromedary\Exceptions\DromedaryException;
 use Throwable;
 
@@ -25,15 +27,28 @@ final class QueryRunner
         private readonly Repository $config,
     ) {}
 
-    public function run(Source $source, string $query, ?int $maxRows = null): QueryResult
+    /**
+     * @param  TimeRange|null  $range  The period for a query that uses the `from` and `to` parameters; such a query is refused without one.
+     */
+    public function run(Source $source, string $query, ?int $maxRows = null, ?TimeRange $range = null): QueryResult
     {
         $engine = $this->engines->for($source);
         $statement = $engine->check($source, $query);
         $max = max(1, $maxRows ?? $this->limit('max_rows', 5000));
+        $parameters = [];
+
+        foreach ($engine->parameters($statement) as $name) {
+            if ($range === null) {
+                throw QueryRejectedException::because('the query uses the time-range parameters from and to, and no range was given. Pass `range`, such as last_30_days.');
+            }
+
+            $parameters[$name] = $name === 'from' ? $range->from : $range->to;
+        }
+
         $started = hrtime(true);
 
         try {
-            $read = $engine->execute($source, $statement, $max, $this->limit('timeout_ms', 15000));
+            $read = $engine->execute($source, $statement, $max, $this->limit('timeout_ms', 15000), $parameters);
         } catch (DromedaryException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -86,6 +101,17 @@ final class QueryRunner
     public function search(Source $source, string $table, array $fields, array $columns, string $text, int $limit): QueryResult
     {
         return $this->run($source, $this->engines->for($source)->searchQuery($source, $table, $fields, $columns, $text, $limit), $limit);
+    }
+
+    /**
+     * Whether a query uses the time-range parameters, so it can be run for
+     * another period.
+     */
+    public function ranged(Source $source, string $query): bool
+    {
+        $engine = $this->engines->for($source);
+
+        return $engine->parameters($engine->check($source, $query)) !== [];
     }
 
     /**

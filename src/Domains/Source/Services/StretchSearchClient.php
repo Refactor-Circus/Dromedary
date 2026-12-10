@@ -23,9 +23,15 @@ final class StretchSearchClient implements SearchClient
         return $fields;
     }
 
-    public function esql(string $connection, string $query, int $timeoutMs): array
+    public function esql(string $connection, string $query, int $timeoutMs, array $params = []): array
     {
-        $response = $this->stretch->connection($connection)->esql($query, [], $timeoutMs);
+        $options = [];
+
+        foreach ($params as $name => $value) {
+            $options['params'][] = [$name => $value];
+        }
+
+        $response = $this->stretch->connection($connection)->esql($query, $options, $timeoutMs);
 
         $columns = [];
 

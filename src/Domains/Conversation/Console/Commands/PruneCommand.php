@@ -14,7 +14,7 @@ final class PruneCommand extends Command
 {
     protected $signature = 'dromedary:prune';
 
-    protected $description = 'Delete conversations older than dromedary.retention_days; pinned charts are kept';
+    protected $description = 'Delete conversations older than dromedary.retention_days; saved charts are kept';
 
     public function handle(Repository $config, DeleteConversationAction $delete): int
     {

@@ -5,8 +5,7 @@ declare(strict_types=1);
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\Cortex\Domains\Tool\Services\ToolRegistry;
-use RefactorCircus\Dromedary\Domains\Dashboard\Actions\CreateDashboardAction;
-use RefactorCircus\Dromedary\Domains\Dashboard\Data\CreateDashboardData;
+use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Facades\Dromedary;
 use RefactorCircus\Dromedary\Mcp\DromedaryServer;
 use RefactorCircus\Keen\Facades\Keen;
@@ -63,12 +62,13 @@ it('records what people do, and not the analyst\'s own bookkeeping', function ()
     Dromedary::ask('shop', 'How many products are there?', $admin);
 
     $this->actingAs($admin);
-    app(CreateDashboardAction::class)->execute(new CreateDashboardData('shop', 'Sales'));
+    $this->postJson(route('dromedary.definitions.store', ['source' => 'shop']), ['term' => 'Big order', 'meaning' => 'Over 250.'])->assertCreated();
 
     $actions = array_column($this->getJson(route('dromedary.history.index'))->assertOk()->json('data'), 'action');
 
     expect($actions)->not->toBe([])
-        ->and(array_filter($actions, fn (string $action): bool => str_contains($action, 'step') || str_contains($action, 'settl') || str_contains($action, 'chart')))->toBe([]);
+        ->and(DefinitionModel::query()->count())->toBe(1)
+        ->and(array_filter($actions, fn (string $action): bool => str_contains($action, 'step') || str_contains($action, 'settl') || str_contains($action, 'stor')))->toBe([]);
 });
 
 it('serves no history and offers no history tool with auditing off', function (): void {

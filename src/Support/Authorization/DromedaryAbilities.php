@@ -21,9 +21,7 @@ final class DromedaryAbilities
 
     public const string MANAGE_KNOWLEDGE = 'dromedary.knowledge.manage';
 
-    public const string VIEW_DASHBOARDS = 'dromedary.dashboards.view';
-
-    public const string MANAGE_DASHBOARDS = 'dromedary.dashboards.manage';
+    public const string MANAGE_CHARTS = 'dromedary.charts.manage';
 
     public const string VIEW_AUDIT = 'dromedary.audit.view';
 
@@ -37,8 +35,7 @@ final class DromedaryAbilities
         self::VIEW_ANY_CONVERSATION => 'Read and delete other people\'s conversations.',
         self::VIEW_KNOWLEDGE => 'Read definitions, verified queries and table notes.',
         self::MANAGE_KNOWLEDGE => 'Create, change and delete definitions, verified queries and table notes, and mark answers correct.',
-        self::VIEW_DASHBOARDS => 'View dashboards and their charts.',
-        self::MANAGE_DASHBOARDS => 'Create, change and delete dashboards, and pin charts to them.',
+        self::MANAGE_CHARTS => 'Rename, re-range and stop keeping charts other people saved.',
         self::VIEW_AUDIT => "Read Dromedary's whole history in the audit log.",
     ];
 
@@ -47,7 +44,7 @@ final class DromedaryAbilities
      *
      * @var list<string>
      */
-    public const array MEMBER = [self::QUERY, self::VIEW_KNOWLEDGE, self::VIEW_DASHBOARDS];
+    public const array MEMBER = [self::QUERY, self::VIEW_KNOWLEDGE];
 
     /**
      * The config key (under `dromedary.abilities`) of each ability.
@@ -59,8 +56,7 @@ final class DromedaryAbilities
         'view_any_conversation' => self::VIEW_ANY_CONVERSATION,
         'view_knowledge' => self::VIEW_KNOWLEDGE,
         'manage_knowledge' => self::MANAGE_KNOWLEDGE,
-        'view_dashboards' => self::VIEW_DASHBOARDS,
-        'manage_dashboards' => self::MANAGE_DASHBOARDS,
+        'manage_charts' => self::MANAGE_CHARTS,
         'view_audit' => self::VIEW_AUDIT,
     ];
 

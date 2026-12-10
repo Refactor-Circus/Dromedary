@@ -9,11 +9,12 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
 use RefactorCircus\Dromedary\Domains\Analysis\Support\RunState;
 use RefactorCircus\Dromedary\Domains\Analysis\Support\ToolOutcome;
-use RefactorCircus\Dromedary\Domains\Dashboard\Actions\StoreChartAction;
-use RefactorCircus\Dromedary\Domains\Dashboard\Data\StoreChartData;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\ChartModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Support\ChartSpec;
+use RefactorCircus\Dromedary\Domains\Chart\Actions\StoreChartAction;
+use RefactorCircus\Dromedary\Domains\Chart\Data\StoreChartData;
+use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
+use RefactorCircus\Dromedary\Domains\Chart\Support\ChartSpec;
 use RefactorCircus\Dromedary\Domains\Source\Services\QueryRunner;
+use RefactorCircus\Dromedary\Domains\Source\Support\TimeRange;
 
 final class RenderChartTool extends AnalystTool
 {
@@ -41,6 +42,7 @@ final class RenderChartTool extends AnalystTool
         return [
             'title' => $schema->string()->description('A short title for the chart.')->required(),
             'query' => $schema->string()->description('The query whose result is the chart\'s data.')->required(),
+            'range' => $schema->string()->enum(TimeRange::PRESETS)->description('The period the chart shows by default, for a query that uses the from and to parameters.'),
             'spec' => $schema->string()->description('The Vega-Lite spec as a JSON object, without data.')->required(),
         ];
     }
@@ -66,15 +68,16 @@ final class RenderChartTool extends AnalystTool
         }
 
         $spec = ChartSpec::validate($spec);
-        $result = $this->runner->run($run->source, $statement);
+        $range = $this->range($request);
+        $result = $this->runner->run($run->source, $statement, range: $range);
 
         if ($result->multiValued !== []) {
             throw ValidationException::withMessages(['query' => 'A chart needs one value in each cell, and these columns hold several: '.implode(', ', $result->multiValued).'. Give each value its own row with MV_EXPAND, or reduce it with MV_COUNT or MV_FIRST.']);
         }
 
         /** @var ChartModel $chart */
-        $chart = $this->store->execute(new StoreChartData($run->source->key, mb_substr($title, 0, 255), $spec, $statement), $run->answer);
+        $chart = $this->store->execute(new StoreChartData($run->source->key, mb_substr($title, 0, 255), $spec, $statement, $this->runner->ranged($run->source, $statement) ? $range?->preset : null), $run->answer);
 
-        return new ToolOutcome($this->json(['chart' => $chart->uuid, 'rows' => $result->rowCount, 'columns' => $result->columns]), $result->rowCount);
+        return new ToolOutcome($this->json(['chart' => $chart->uuid, 'rows' => $result->rowCount, 'columns' => $result->columns, 'range' => $chart->range]), $result->rowCount);
     }
 }

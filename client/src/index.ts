@@ -24,8 +24,8 @@ export type Step = NonNullable<Message['steps']>[number];
 /** A chart, with its rows when one is shown. */
 export type Chart = components['schemas']['ChartResource'];
 
-/** A dashboard, as `dromedary.dashboards.*` answer it. */
-export type Dashboard = components['schemas']['DashboardResource'];
+/** A named period a chart with a time range can be shown for. */
+export type ChartRange = NonNullable<Chart['range']>;
 
 /** What the business means by a term. */
 export type Definition = components['schemas']['DefinitionResource'];

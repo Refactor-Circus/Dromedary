@@ -36,7 +36,8 @@ it('documents every ability and limit', function (): void {
 it('names only config keys that exist', function (): void {
     preg_match_all('/`dromedary\.([a-z_.]+)`/', readme(), $keys);
 
-    $names = [...array_keys(app('router')->getRoutes()->getRoutesByName()), ...array_keys(DromedaryAbilities::ABILITIES)];
+    // Route names, abilities and the Atrium widget share the `dromedary.` prefix with config keys.
+    $names = [...array_keys(app('router')->getRoutes()->getRoutesByName()), ...array_keys(DromedaryAbilities::ABILITIES), 'dromedary.chart'];
 
     foreach (array_unique($keys[1]) as $key) {
         if (in_array('dromedary.'.$key, $names, true)) {

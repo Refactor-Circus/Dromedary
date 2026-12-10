@@ -40,4 +40,14 @@ abstract class Request extends KeystoneRequest
     {
         return app(SourceRegistry::class)->find(is_string($key) ? $key : '');
     }
+
+    /**
+     * The keys of the configured sources the caller may query.
+     *
+     * @return list<string>
+     */
+    protected function queryableSources(): array
+    {
+        return array_keys(array_filter(app(SourceRegistry::class)->all(), $this->mayQuery(...)));
+    }
 }

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use RefactorCircus\Dromedary\Domains\Conversation\Mcp\Requests\DeleteConversationMcpRequest;
 use RefactorCircus\Keystone\Mcp\Tool;
 
-#[Description('Delete a conversation with its messages and steps. Charts pinned to a dashboard are kept.')]
+#[Description('Delete a conversation with its messages and steps. Saved charts are kept.')]
 final class DeleteConversationTool extends Tool
 {
     public function handle(DeleteConversationMcpRequest $request): Response|ResponseFactory

@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace RefactorCircus\Dromedary\Domains\Conversation\Actions;
 
 use Illuminate\Support\Facades\DB;
+use RefactorCircus\Dromedary\Domains\Chart\Actions\DeleteUnsavedChartsAction;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationDeletedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationDeletingActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Actions\DeleteUnpinnedChartsAction;
 use RefactorCircus\Keystone\Actions\Action;
 
 /**
- * Delete a conversation with its messages, steps and the charts nobody pinned.
+ * Delete a conversation with its messages, steps and the charts nobody saved.
  */
 final class DeleteConversationAction extends Action
 {
     public function __construct(
-        private readonly DeleteUnpinnedChartsAction $charts,
+        private readonly DeleteUnsavedChartsAction $charts,
     ) {}
 
     protected function handle(ConversationModel $conversation): void

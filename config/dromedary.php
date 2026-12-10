@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
+use RefactorCircus\Dromedary\Domains\Chart\Policies\ChartPolicy;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Policies\ConversationPolicy;
 use RefactorCircus\Dromedary\Domains\Conversation\Policies\MessagePolicy;
 use RefactorCircus\Dromedary\Domains\Conversation\Policies\StepPolicy;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\ChartModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\DashboardModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Policies\ChartPolicy;
-use RefactorCircus\Dromedary\Domains\Dashboard\Policies\DashboardPolicy;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\TableNoteModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
@@ -133,14 +131,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Dashboards
+    | Charts
     |--------------------------------------------------------------------------
     |
-    | ttl: Seconds a chart's data is cached before its query runs again.
+    | ttl: Seconds a chart's rows are cached, per chart and period, before its
+    |      query runs again. A viewer can ask for fresh rows sooner.
     |
     */
 
-    'dashboards' => [
+    'charts' => [
         'ttl' => 300,
     ],
 
@@ -174,8 +173,6 @@ return [
         'verified_queries' => 'dromedary_verified_queries',
         'table_notes' => 'dromedary_table_notes',
         'charts' => 'dromedary_charts',
-        'dashboards' => 'dromedary_dashboards',
-        'dashboard_chart' => 'dromedary_dashboard_chart',
     ],
 
     /*
@@ -255,8 +252,7 @@ return [
         'view_any_conversation' => 'dromedary.conversations.view-any',
         'view_knowledge' => 'dromedary.knowledge.view',
         'manage_knowledge' => 'dromedary.knowledge.manage',
-        'view_dashboards' => 'dromedary.dashboards.view',
-        'manage_dashboards' => 'dromedary.dashboards.manage',
+        'manage_charts' => 'dromedary.charts.manage',
         'view_audit' => 'dromedary.audit.view',
     ],
 
@@ -268,7 +264,6 @@ return [
         VerifiedQueryModel::class => VerifiedQueryPolicy::class,
         TableNoteModel::class => TableNotePolicy::class,
         ChartModel::class => ChartPolicy::class,
-        DashboardModel::class => DashboardPolicy::class,
     ],
 
     /*
@@ -278,8 +273,8 @@ return [
     |
     | Dromedary keeps no history of its own. refactor-circus/keen, the suite's
     | audit log, is installed with it: Keen records what people do in
-    | Dromedary (questions asked, answers cancelled or verified, knowledge and
-    | dashboards changed) and serves that history through the
+    | Dromedary (questions asked, answers cancelled or verified, knowledge
+    | changed, charts saved) and serves that history through the
     | `GET /api/dromedary/history` route (dromedary.history.index, behind the
     | JSON API's middleware above) and the `list-dromedary-history-tool` MCP
     | tool. The analyst's own bookkeeping (each step it records, each answer it

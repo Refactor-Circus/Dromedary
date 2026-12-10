@@ -68,6 +68,10 @@ final class QueryGuard implements StatementGuard
         $statement = rtrim($statement, "; \t\n\r");
         $bare = strtolower(rtrim($bare, "; \t\n\r"));
 
+        // The time-range parameters are values the runner binds; to the
+        // checks below they are a literal, not the words FROM and TO.
+        $bare = (string) preg_replace('/(?<![:\w]):(from|to)\b/', '0', $bare);
+
         if (trim($bare) === '') {
             throw QueryRejectedException::because('the statement is empty.');
         }

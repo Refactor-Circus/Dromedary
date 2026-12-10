@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Dromedary\Domains\Source\Engines;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Container\Container;
 use RefactorCircus\Dromedary\Domains\Source\Contracts\Engine;
 use RefactorCircus\Dromedary\Domains\Source\Contracts\SearchClient;
@@ -46,6 +47,7 @@ final class ElasticsearchEngine implements Engine
         - To find the rows that best match some words, use search-text. In a query of your own, MATCH(field, "words") filters; it ranks only with FROM table METADATA _score ... | SORT _score DESC.
         - A field may hold several values in one row; such a cell comes back as a JSON list. Before you group by, chart or count such a field, give each value its own row with MV_EXPAND field, or reduce it with MV_COUNT, MV_FIRST or MV_CONCAT.
         - Fields that describe-table lists as unqueryable are nested; ES|QL cannot read them. Say so when a question needs one.
+        - When a question is about a period (last month, this year, recently), do not write the dates into the query. Compare the date field to the parameters ?from and ?to (`placed_at >= TO_DATETIME(?from) AND placed_at < TO_DATETIME(?to)`; ?to is exclusive) and pass `range` with the period. The person can then look at the same chart for another period.
         - Without a LIMIT a query returns at most 1,000 rows.
         TEXT;
     }
@@ -93,11 +95,17 @@ final class ElasticsearchEngine implements Engine
         return $this->guard->check($source, $query);
     }
 
-    public function execute(Source $source, string $statement, int $maxRows, int $timeoutMs): array
+    public function execute(Source $source, string $statement, int $maxRows, int $timeoutMs, array $parameters = []): array
     {
+        $params = [];
+
+        foreach ($parameters as $name => $value) {
+            $params[$name] = CarbonImmutable::instance($value)->utc()->format('Y-m-d\\TH:i:s\\Z');
+        }
+
         // ES|QL keeps the smallest LIMIT, so this caps the query whatever
         // limit it set itself; one row more tells whether it was cut.
-        $result = $this->client($source)->esql($source->connection, $statement."\n| LIMIT ".($maxRows + 1), $timeoutMs);
+        $result = $this->client($source)->esql($source->connection, $statement."\n| LIMIT ".($maxRows + 1), $timeoutMs, $params);
 
         $rows = [];
         $multiValued = [];
@@ -123,6 +131,13 @@ final class ElasticsearchEngine implements Engine
         }
 
         return ['rows' => array_slice($rows, 0, $maxRows), 'truncated' => count($rows) > $maxRows, 'multi_valued' => array_keys($multiValued)];
+    }
+
+    public function parameters(string $statement): array
+    {
+        preg_match_all('/\?(from|to)\b/', implode(' | ', $this->guard->commands($statement)), $matches);
+
+        return array_values(array_unique($matches[1]));
     }
 
     public function hidesResultColumn(Source $source, string $column): bool

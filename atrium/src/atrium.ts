@@ -3,10 +3,11 @@
 // conversation with its answers, steps and charts (`dromedary.answers.*`,
 // `dromedary.charts.show`), what the analyst has been taught per source
 // (`dromedary.definitions.*`, `dromedary.verified-queries.*`,
-// `dromedary.table-notes.*`) and dashboards of pinned charts
-// (`dromedary.dashboards.*`).
+// `dromedary.table-notes.*`) and the saved charts (`dromedary.charts.*`),
+// which the `dromedary.chart` widget draws on Atrium's dashboards.
 import './atrium.css'
 import { defineAtriumModule } from '@refactor-circus/atrium'
+import DromedaryChartWidget from './components/DromedaryChartWidget.vue'
 import dromedary_en from './locales/dromedary.en.json'
 import { routes } from './routes'
 
@@ -16,8 +17,7 @@ export const screens: Record<string, string> = {
   'dromedary.conversation': 'dromedary-conversations-conversation',
   'dromedary.sources': 'dromedary-knowledge',
   'dromedary.knowledge': 'dromedary-knowledge-source',
-  'dromedary.dashboards': 'dromedary-dashboards',
-  'dromedary.dashboard': 'dromedary-dashboards-dashboard'
+  'dromedary.charts': 'dromedary-charts'
 }
 
 /** Dromedary's Atrium module, registered while the dromedary integration is active. */
@@ -25,5 +25,6 @@ export default defineAtriumModule({
   key: 'dromedary',
   routes,
   screens,
+  widgets: { 'dromedary.chart': DromedaryChartWidget },
   messages: { en: dromedary_en }
 })

@@ -155,10 +155,287 @@
                 }
             }
         },
+        "/charts": {
+            "get": {
+                "operationId": "dromedary.charts.index",
+                "summary": "List the saved charts of the sources you may query, newest first",
+                "tags": [
+                    "Chart"
+                ],
+                "parameters": [
+                    {
+                        "name": "source",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 64
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ChartResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ChartResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/charts/{chart}": {
             "get": {
                 "operationId": "dromedary.charts.show",
-                "summary": "Show a chart with the rows its query returns now",
+                "summary": "Show a chart with the rows its query returns now, for a period",
+                "tags": [
+                    "Chart"
+                ],
+                "parameters": [
+                    {
+                        "name": "chart",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "range",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "today",
+                                "yesterday",
+                                "last_7_days",
+                                "last_30_days",
+                                "last_90_days",
+                                "last_12_months",
+                                "this_month",
+                                "last_month",
+                                "this_year",
+                                "all_time",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "fresh",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ChartResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ChartResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "dromedary.charts.update",
+                "summary": "Rename a saved chart, or change the period it shows by default",
+                "tags": [
+                    "Chart"
+                ],
+                "parameters": [
+                    {
+                        "name": "chart",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateChartRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ChartResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ChartResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/charts/{chart}/save": {
+            "post": {
+                "operationId": "dromedary.charts.save",
+                "summary": "Save a chart, so it outlives its conversation and can be placed on a dashboard",
+                "tags": [
+                    "Chart"
+                ],
+                "parameters": [
+                    {
+                        "name": "chart",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ChartResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ChartResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "dromedary.charts.unsave",
+                "summary": "Stop keeping a chart",
                 "tags": [
                     "Chart"
                 ],
@@ -467,7 +744,7 @@
             },
             "delete": {
                 "operationId": "dromedary.conversations.destroy",
-                "summary": "Delete a conversation. Charts pinned to a dashboard are kept",
+                "summary": "Delete a conversation. Saved charts are kept",
                 "tags": [
                     "Conversation"
                 ],
@@ -489,459 +766,6 @@
                                 "schema": {
                                     "type": "integer",
                                     "const": 204
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            }
-        },
-        "/dashboards": {
-            "get": {
-                "operationId": "dromedary.dashboards.index",
-                "summary": "List dashboards by name",
-                "tags": [
-                    "Dashboard"
-                ],
-                "parameters": [
-                    {
-                        "name": "source",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "maxLength": 64
-                        }
-                    },
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ],
-                            "minimum": 1,
-                            "maximum": 100
-                        }
-                    },
-                    {
-                        "name": "cursor",
-                        "in": "query",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Paginated set of `DashboardResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/DashboardResource"
-                                            }
-                                        },
-                                        "links": {
-                                            "type": "object",
-                                            "properties": {
-                                                "first": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "prev": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "next": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "first",
-                                                "last",
-                                                "prev",
-                                                "next"
-                                            ]
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Base path for paginator generated URLs."
-                                                },
-                                                "per_page": {
-                                                    "type": "integer",
-                                                    "description": "Number of items shown per page.",
-                                                    "minimum": 0
-                                                },
-                                                "next_cursor": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "The \"cursor\" that points to the next set of items."
-                                                },
-                                                "prev_cursor": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "The \"cursor\" that points to the previous set of items."
-                                                }
-                                            },
-                                            "required": [
-                                                "path",
-                                                "per_page",
-                                                "next_cursor",
-                                                "prev_cursor"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "links",
-                                        "meta"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            },
-            "post": {
-                "operationId": "dromedary.dashboards.store",
-                "summary": "Create a dashboard for one source",
-                "tags": [
-                    "Dashboard"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/StoreDashboardRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "`DashboardResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/DashboardResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            }
-        },
-        "/dashboards/{dashboard}": {
-            "get": {
-                "operationId": "dromedary.dashboards.show",
-                "summary": "Show a dashboard with its pinned charts, in order",
-                "tags": [
-                    "Dashboard"
-                ],
-                "parameters": [
-                    {
-                        "name": "dashboard",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "`DashboardResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/DashboardResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            },
-            "patch": {
-                "operationId": "dromedary.dashboards.update",
-                "summary": "Rename a dashboard",
-                "tags": [
-                    "Dashboard"
-                ],
-                "parameters": [
-                    {
-                        "name": "dashboard",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/UpdateDashboardRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "`DashboardResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/DashboardResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            },
-            "delete": {
-                "operationId": "dromedary.dashboards.destroy",
-                "summary": "Delete a dashboard. Its charts stay with their answers",
-                "tags": [
-                    "Dashboard"
-                ],
-                "parameters": [
-                    {
-                        "name": "dashboard",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "integer",
-                                    "const": 204
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            }
-        },
-        "/dashboards/{dashboard}/charts": {
-            "post": {
-                "operationId": "dromedary.dashboards.pin",
-                "summary": "Pin a chart to a dashboard of the same source",
-                "tags": [
-                    "Dashboard"
-                ],
-                "parameters": [
-                    {
-                        "name": "dashboard",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/PinChartRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "`DashboardResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/DashboardResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    }
-                }
-            }
-        },
-        "/dashboards/{dashboard}/charts/{chart}": {
-            "delete": {
-                "operationId": "dromedary.dashboards.unpin",
-                "summary": "Take a chart off a dashboard",
-                "tags": [
-                    "Dashboard"
-                ],
-                "parameters": [
-                    {
-                        "name": "dashboard",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "chart",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "`DashboardResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/DashboardResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
                                 }
                             }
                         }
@@ -2179,8 +2003,65 @@
                     "query": {
                         "type": "string"
                     },
+                    "range": {
+                        "description": "The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.",
+                        "enum": [
+                            "today",
+                            "yesterday",
+                            "last_7_days",
+                            "last_30_days",
+                            "last_90_days",
+                            "last_12_months",
+                            "this_month",
+                            "last_month",
+                            "this_year",
+                            "all_time"
+                        ],
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "saved": {
+                        "description": "Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source.",
+                        "type": "boolean"
+                    },
+                    "saved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
+                    },
+                    "window": {
+                        "description": "The period the rows are for. Null for a chart without a time range. Only when the chart is shown.",
+                        "properties": {
+                            "range": {
+                                "description": "The named range, or null for two picked dates.",
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "description": "Exclusive.",
+                                "type": "string"
+                            }
+                        },
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "required": [
+                            "range",
+                            "from",
+                            "to"
+                        ]
                     },
                     "result": {
                         "description": "The rows the query returns now. Only when the chart is shown.",
@@ -2223,6 +2104,9 @@
                     "title",
                     "spec",
                     "query",
+                    "range",
+                    "saved",
+                    "saved_at",
                     "created_at"
                 ],
                 "title": "ChartResource"
@@ -2366,8 +2250,65 @@
                                             "query": {
                                                 "type": "string"
                                             },
+                                            "range": {
+                                                "description": "The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.",
+                                                "enum": [
+                                                    "today",
+                                                    "yesterday",
+                                                    "last_7_days",
+                                                    "last_30_days",
+                                                    "last_90_days",
+                                                    "last_12_months",
+                                                    "this_month",
+                                                    "last_month",
+                                                    "this_year",
+                                                    "all_time"
+                                                ],
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
+                                            "saved": {
+                                                "description": "Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source.",
+                                                "type": "boolean"
+                                            },
+                                            "saved_at": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ]
+                                            },
                                             "created_at": {
                                                 "type": "string"
+                                            },
+                                            "window": {
+                                                "description": "The period the rows are for. Null for a chart without a time range. Only when the chart is shown.",
+                                                "properties": {
+                                                    "range": {
+                                                        "description": "The named range, or null for two picked dates.",
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "from": {
+                                                        "type": "string"
+                                                    },
+                                                    "to": {
+                                                        "description": "Exclusive.",
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "type": [
+                                                    "object",
+                                                    "null"
+                                                ],
+                                                "required": [
+                                                    "range",
+                                                    "from",
+                                                    "to"
+                                                ]
                                             },
                                             "result": {
                                                 "description": "The rows the query returns now. Only when the chart is shown.",
@@ -2410,6 +2351,9 @@
                                             "title",
                                             "spec",
                                             "query",
+                                            "range",
+                                            "saved",
+                                            "saved_at",
                                             "created_at"
                                         ]
                                     },
@@ -2440,103 +2384,6 @@
                     "updated_at"
                 ],
                 "title": "ConversationResource"
-            },
-            "DashboardResource": {
-                "properties": {
-                    "id": {
-                        "type": "string"
-                    },
-                    "source": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "updated_at": {
-                        "type": "string"
-                    },
-                    "charts_count": {
-                        "description": "When dashboards are listed.",
-                        "type": "integer"
-                    },
-                    "charts": {
-                        "description": "In order. When one dashboard is shown.",
-                        "items": {
-                            "properties": {
-                                "id": {
-                                    "type": "string"
-                                },
-                                "source": {
-                                    "type": "string"
-                                },
-                                "title": {
-                                    "type": "string"
-                                },
-                                "spec": {
-                                    "description": "A Vega-Lite spec without data; its fields name the columns of the data.",
-                                    "type": "object"
-                                },
-                                "query": {
-                                    "type": "string"
-                                },
-                                "created_at": {
-                                    "type": "string"
-                                },
-                                "result": {
-                                    "description": "The rows the query returns now. Only when the chart is shown.",
-                                    "properties": {
-                                        "columns": {
-                                            "items": {
-                                                "type": "string"
-                                            },
-                                            "type": "array"
-                                        },
-                                        "rows": {
-                                            "items": {
-                                                "type": "object"
-                                            },
-                                            "type": "array"
-                                        },
-                                        "truncated": {
-                                            "type": "boolean"
-                                        }
-                                    },
-                                    "type": "object",
-                                    "required": [
-                                        "columns",
-                                        "rows",
-                                        "truncated"
-                                    ]
-                                },
-                                "error": {
-                                    "description": "Why the query could not run. Only when the chart is shown.",
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ]
-                                }
-                            },
-                            "type": "object",
-                            "required": [
-                                "id",
-                                "source",
-                                "title",
-                                "spec",
-                                "query",
-                                "created_at"
-                            ]
-                        },
-                        "type": "array"
-                    }
-                },
-                "type": "object",
-                "required": [
-                    "id",
-                    "source",
-                    "name",
-                    "updated_at"
-                ],
-                "title": "DashboardResource"
             },
             "DefinitionResource": {
                 "properties": {
@@ -2698,8 +2545,65 @@
                                 "query": {
                                     "type": "string"
                                 },
+                                "range": {
+                                    "description": "The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.",
+                                    "enum": [
+                                        "today",
+                                        "yesterday",
+                                        "last_7_days",
+                                        "last_30_days",
+                                        "last_90_days",
+                                        "last_12_months",
+                                        "this_month",
+                                        "last_month",
+                                        "this_year",
+                                        "all_time"
+                                    ],
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "saved": {
+                                    "description": "Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source.",
+                                    "type": "boolean"
+                                },
+                                "saved_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
                                 "created_at": {
                                     "type": "string"
+                                },
+                                "window": {
+                                    "description": "The period the rows are for. Null for a chart without a time range. Only when the chart is shown.",
+                                    "properties": {
+                                        "range": {
+                                            "description": "The named range, or null for two picked dates.",
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "from": {
+                                            "type": "string"
+                                        },
+                                        "to": {
+                                            "description": "Exclusive.",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "required": [
+                                        "range",
+                                        "from",
+                                        "to"
+                                    ]
                                 },
                                 "result": {
                                     "description": "The rows the query returns now. Only when the chart is shown.",
@@ -2742,6 +2646,9 @@
                                 "title",
                                 "spec",
                                 "query",
+                                "range",
+                                "saved",
+                                "saved_at",
                                 "created_at"
                             ]
                         },
@@ -2760,19 +2667,6 @@
                     "created_at"
                 ],
                 "title": "MessageResource"
-            },
-            "PinChartRequest": {
-                "type": "object",
-                "properties": {
-                    "chart": {
-                        "type": "string",
-                        "format": "uuid"
-                    }
-                },
-                "required": [
-                    "chart"
-                ],
-                "title": "PinChartRequest"
             },
             "SourceResource": {
                 "properties": {
@@ -2912,24 +2806,6 @@
                 ],
                 "title": "StoreConversationRequest"
             },
-            "StoreDashboardRequest": {
-                "type": "object",
-                "properties": {
-                    "source": {
-                        "type": "string",
-                        "maxLength": 64
-                    },
-                    "name": {
-                        "type": "string",
-                        "maxLength": 255
-                    }
-                },
-                "required": [
-                    "source",
-                    "name"
-                ],
-                "title": "StoreDashboardRequest"
-            },
             "StoreDefinitionRequest": {
                 "type": "object",
                 "properties": {
@@ -3019,18 +2895,30 @@
                 ],
                 "title": "TableNoteResource"
             },
-            "UpdateDashboardRequest": {
+            "UpdateChartRequest": {
                 "type": "object",
                 "properties": {
-                    "name": {
+                    "title": {
                         "type": "string",
                         "maxLength": 255
+                    },
+                    "range": {
+                        "type": "string",
+                        "enum": [
+                            "today",
+                            "yesterday",
+                            "last_7_days",
+                            "last_30_days",
+                            "last_90_days",
+                            "last_12_months",
+                            "this_month",
+                            "last_month",
+                            "this_year",
+                            "all_time"
+                        ]
                     }
                 },
-                "required": [
-                    "name"
-                ],
-                "title": "UpdateDashboardRequest"
+                "title": "UpdateChartRequest"
             },
             "UpdateDefinitionRequest": {
                 "type": "object",

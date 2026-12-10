@@ -12,6 +12,7 @@ use RefactorCircus\Dromedary\Domains\Analysis\Support\ToolOutcome;
 use RefactorCircus\Dromedary\Domains\Conversation\Actions\RecordStepAction;
 use RefactorCircus\Dromedary\Domains\Conversation\Data\RecordStepData;
 use RefactorCircus\Dromedary\Domains\Source\Support\QueryResult;
+use RefactorCircus\Dromedary\Domains\Source\Support\TimeRange;
 use RefactorCircus\Dromedary\Exceptions\DromedaryException;
 
 /**
@@ -109,6 +110,17 @@ abstract class AnalystTool implements Tool
         }
 
         return $shown;
+    }
+
+    /**
+     * The period a call names in `range`, or none; a validation error for a
+     * name there is no range of.
+     */
+    protected function range(Request $request): ?TimeRange
+    {
+        $range = $request['range'] ?? null;
+
+        return is_string($range) && $range !== '' ? TimeRange::preset($range) : null;
     }
 
     protected function limit(string $key, int $default): int

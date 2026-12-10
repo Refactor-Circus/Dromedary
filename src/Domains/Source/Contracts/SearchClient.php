@@ -20,9 +20,11 @@ interface SearchClient
     public function fields(string $connection, string $index): array;
 
     /**
-     * Run an ES|QL query, cancelled on the cluster at the timeout.
+     * Run an ES|QL query, cancelled on the cluster at the timeout. `$params`
+     * are its named parameters (`?from`), sent beside the query, never in it.
      *
+     * @param  array<string, string>  $params
      * @return array{columns: list<string>, values: list<list<mixed>>}
      */
-    public function esql(string $connection, string $query, int $timeoutMs): array;
+    public function esql(string $connection, string $query, int $timeoutMs, array $params = []): array;
 }

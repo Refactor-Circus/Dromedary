@@ -1,19 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConversationPage from '../src/pages/conversations/[conversation].vue'
 import ConversationsPage from '../src/pages/conversations/index.vue'
-import DashboardPage from '../src/pages/dashboards/[dashboard].vue'
-import DashboardsPage from '../src/pages/dashboards/index.vue'
+import ChartsPage from '../src/pages/charts/index.vue'
+import DromedaryAddToDashboard from '../src/components/DromedaryAddToDashboard.vue'
+import DromedaryChartWidget from '../src/components/DromedaryChartWidget.vue'
 import KnowledgePage from '../src/pages/knowledge/[source].vue'
 import SourcesPage from '../src/pages/knowledge/index.vue'
-import { answer, callsTo, conversation, dashboard, definition, mockDromedary, page, question, rendered, screenFor, shop, tableNote, verifiedQuery } from './dromedary'
-import { chooseOption, clearAtriumData, mockAtriumApi, mockNavigateTo, mountIntegration, reply, resetPackageApis, settle, useRouter, type PackageCall } from '@refactor-circus/atrium/testing'
+import { answer, callsTo, chart, conversation, definition, mockDromedary, page, question, rendered, screenFor, shop, tableNote, verifiedQuery } from './dromedary'
+import { chooseOption, clearAtriumData, mockAtriumApi, mockNavigateTo, mountIntegration, reply, resetPackageApis, selectValues, settle, useRouter, type PackageCall } from '@refactor-circus/atrium/testing'
 
 /*
- * Dromedary's six screens (AC 35), each against the API it calls.
+ * Dromedary's five screens, its dashboard widget and the control that
+ * places a chart on an Atrium dashboard, each against the API it calls.
  */
 
 const { api, navigate, embed } = vi.hoisted(() => ({
-  api: vi.fn<(path: string, options?: { query?: Record<string, unknown> }) => Promise<unknown>>(),
+  api: vi.fn<(path: string, options?: { query?: Record<string, unknown>, method?: string, body?: unknown }) => Promise<unknown>>(),
   navigate: vi.fn(),
   embed: vi.fn(async () => ({ finalize: () => undefined }))
 }))
@@ -316,87 +318,183 @@ describe('the dromedary.sources and dromedary.knowledge screens', () => {
   })
 })
 
-describe('the dromedary.dashboards and dromedary.dashboard screens', () => {
-  it('lists the dashboards with their chart counts', async () => {
-    mockDromedary({ 'GET /dashboards': page([dashboard({ charts_count: 2 })]), 'GET /sources': { data: [shop] } })
+describe('the dromedary.charts screen', () => {
+  it('draws the saved charts, and drops one that is no longer kept', async () => {
+    const saved = rendered({ saved: true, saved_at: '2026-12-02T09:00:00Z' })
+    const calls = mockDromedary({ 'GET /charts': page([saved]), 'DELETE /charts/{chart}/save': { data: chart() } })
 
-    const wrapper = await mountIntegration(DashboardsPage, 'dromedary', { route: '/dromedary/dashboards' })
+    const wrapper = await mountIntegration(ChartsPage, 'dromedary', { route: '/dromedary/charts' })
     await settle()
 
-    const card = wrapper.find('[data-testid="dromedary-dashboard-dashboard-1"]')
+    expect(callsTo(calls, 'GET', '/charts')[0]?.query).toEqual({ per_page: '100' })
+    expect(wrapper.find('[data-testid="dromedary-chart-chart-1"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="dromedary-save-toggle"]').text()).toBe('Saved')
 
-    expect(card.text()).toContain('Sales')
-    expect(card.text()).toContain('2 charts')
-    expect(card.find('[data-testid="dromedary-dashboard-open"]').attributes('href')).toBe('/dromedary/dashboards/dashboard-1')
+    await wrapper.find('[data-testid="dromedary-save-toggle"]').trigger('click')
+    await settle()
+
+    expect(callsTo(calls, 'DELETE', '/charts/{chart}/save')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="dromedary-charts-empty"]').exists()).toBe(true)
   })
 
-  it('creates a dashboard for the only source and reloads', async () => {
-    const calls = mockDromedary({ 'GET /dashboards': page([]), 'GET /sources': { data: [shop] }, 'POST /dashboards': reply(201, { data: dashboard() }) })
+  it('says so when there are none, and when they cannot be read', async () => {
+    mockDromedary({ 'GET /charts': page([]) })
 
-    const wrapper = await mountIntegration(DashboardsPage, 'dromedary', { route: '/dromedary/dashboards' })
+    const empty = await mountIntegration(ChartsPage, 'dromedary', { route: '/dromedary/charts' })
     await settle()
 
-    expect(wrapper.find('[data-testid="dromedary-dashboards-empty"]').exists()).toBe(true)
+    expect(empty.find('[data-testid="dromedary-charts-empty"]').exists()).toBe(true)
 
-    await wrapper.find('[data-testid="dromedary-dashboard-name"]').setValue('Sales')
-    await wrapper.find('[data-testid="dromedary-dashboard-form"]').trigger('submit')
+    resetPackageApis()
+    mockDromedary({ 'GET /charts': reply(500) })
+
+    const failed = await mountIntegration(ChartsPage, 'dromedary', { route: '/dromedary/charts' })
     await settle()
 
-    expect(callsTo(calls, 'POST', '/dashboards')[0]?.body).toEqual({ source: 'shop', name: 'Sales' })
-    expect(callsTo(calls, 'GET', '/dashboards')).toHaveLength(2)
+    expect(failed.find('[data-testid="dromedary-charts-failed"]').exists()).toBe(true)
+  })
+})
+
+describe('the dromedary.chart widget', () => {
+  it('draws the saved chart its placement names', async () => {
+    const calls = mockDromedary({ 'GET /charts/{chart}': { data: rendered({ saved: true, range: 'last_30_days' }) } })
+
+    const wrapper = await mountIntegration(DromedaryChartWidget, 'dromedary', { props: { data: {}, settings: { chart: 'chart-1' } } })
+    await settle()
+
+    expect(callsTo(calls, 'GET', '/charts/{chart}')[0]?.path).toBe('/charts/chart-1')
+    expect(wrapper.find('[data-testid="dromedary-chart-title"]').text()).toBe('Revenue by line')
+    expect(wrapper.find('[data-testid="dromedary-chart-range"]').exists()).toBe(true)
+    expect(embed).toHaveBeenCalledTimes(1)
   })
 
-  it('shows no access to those who may not create one', async () => {
-    mockDromedary({ 'GET /dashboards': page([]), 'GET /sources': { data: [shop] }, 'POST /dashboards': reply(403) })
+  it('says how to get a chart when the placement names none', async () => {
+    const calls = mockDromedary({})
 
-    const wrapper = await mountIntegration(DashboardsPage, 'dromedary', { route: '/dromedary/dashboards' })
+    const wrapper = await mountIntegration(DromedaryChartWidget, 'dromedary', { props: { data: {}, settings: {} } })
     await settle()
 
-    await wrapper.find('[data-testid="dromedary-dashboard-name"]').setValue('Sales')
-    await wrapper.find('[data-testid="dromedary-dashboard-form"]').trigger('submit')
-    await settle()
-
-    expect(wrapper.find('[data-testid="dromedary-dashboard-create"] [data-testid="atrium-no-access"]').exists()).toBe(true)
+    expect(calls).toHaveLength(0)
+    expect(wrapper.find('[data-testid="dromedary-chart-widget-empty"]').exists()).toBe(true)
   })
 
-  it('draws a dashboard\'s charts and unpins one', async () => {
-    const calls = mockDromedary({
-      'GET /dashboards/{dashboard}': { data: dashboard({ charts: [rendered()] }) },
-      'DELETE /dashboards/{dashboard}/charts/{chart}': { data: dashboard({ charts: [] }) }
+  it.each([[403, 'forbidden'], [404, 'gone'], [500, 'failed']])('says so for a chart answered with %i', async (status, state) => {
+    mockDromedary({ 'GET /charts/{chart}': reply(status) })
+
+    const wrapper = await mountIntegration(DromedaryChartWidget, 'dromedary', { props: { data: {}, settings: { chart: 'chart-1' } } })
+    await settle()
+
+    expect(wrapper.find(`[data-testid="dromedary-chart-widget-${state}"]`).exists()).toBe(true)
+    expect(embed).not.toHaveBeenCalled()
+  })
+})
+
+describe('<DromedaryAddToDashboard>', () => {
+  const mine = { uuid: 'dash-1', name: 'Sales', permission: 'owner', version: 3 }
+  const theirs = { uuid: 'dash-2', name: 'Company', permission: 'view', version: 1 }
+  /** The modal is teleported to the body; the one just opened is the last there. */
+  const inModal = <T extends HTMLElement>(testid: string): T | null => [...document.body.querySelectorAll<T>(`[data-testid="${testid}"]`)].at(-1) ?? null
+
+  const placed = { uuid: 'placement-1', key: 'polycart.open-carts', grid: { row: 0, column: 0, width: 8, height: 2 }, settings: { limit: 5 } }
+
+  function atrium(dashboard: Record<string, unknown> = { ...mine, widgets: [placed] }): void {
+    api.mockImplementation(async (path, options) => {
+      if (path === '/dashboards' && options?.method === 'POST') {
+        return { data: { uuid: 'dash-9', name: 'Fresh', permission: 'owner', version: 1, widgets: [] } }
+      }
+
+      if (path === '/dashboards') {
+        return { data: [mine, theirs] }
+      }
+
+      if (path === '/dashboards/dash-9') {
+        return { data: { uuid: 'dash-9', name: 'Fresh', permission: 'owner', version: 1, widgets: [] } }
+      }
+
+      return path.endsWith('/layout') ? { data: dashboard } : { data: dashboard }
+    })
+  }
+
+  it('saves the chart and adds it to a dashboard the viewer may change, after what is there', async () => {
+    atrium()
+    const calls = mockDromedary({ 'POST /charts/{chart}/save': { data: chart({ saved: true }) } })
+
+    const wrapper = await mountIntegration(DromedaryAddToDashboard, 'dromedary', { props: { chart: chart(), open: false } })
+    await wrapper.setProps({ open: true })
+    await settle()
+
+    expect(selectValues(wrapper, 'dromedary-add-dashboard')).toEqual(['dash-1', 'new'])
+
+    inModal('dromedary-add-submit')?.click()
+    await settle()
+
+    expect(callsTo(calls, 'POST', '/charts/{chart}/save')).toHaveLength(1)
+
+    const layout = api.mock.calls.find(([path]) => path === '/dashboards/dash-1/layout')
+
+    expect(layout?.[1]?.method).toBe('PUT')
+    expect(layout?.[1]?.body).toEqual({
+      version: 3,
+      widgets: [
+        { uuid: 'placement-1', widget_key: 'polycart.open-carts', grid_row: 0, grid_column: 0, grid_width: 8, grid_height: 2, settings: { limit: 5 } },
+        { widget_key: 'dromedary.chart', grid_row: 1, grid_column: 0, grid_width: 6, grid_height: 3, settings: { chart: 'chart-1' } }
+      ]
+    })
+    expect(inModal('dromedary-add-done')).not.toBeNull()
+
+    wrapper.unmount()
+  })
+
+  it('adds an already saved chart to a new dashboard without saving it again', async () => {
+    atrium()
+    const calls = mockDromedary({})
+
+    const wrapper = await mountIntegration(DromedaryAddToDashboard, 'dromedary', { props: { chart: chart({ saved: true }), open: false } })
+    await wrapper.setProps({ open: true })
+    await settle()
+
+    await chooseOption(wrapper, 'dromedary-add-dashboard', 'new')
+    await settle()
+
+    const name = inModal<HTMLInputElement>('dromedary-add-name')!
+
+    name.value = 'Fresh'
+    name.dispatchEvent(new Event('input'))
+    await settle()
+
+    inModal('dromedary-add-submit')?.click()
+    await settle()
+
+    expect(calls).toHaveLength(0)
+    expect(api.mock.calls.find(([path, options]) => path === '/dashboards' && options?.method === 'POST')?.[1]?.body).toEqual({ name: 'Fresh' })
+    expect(api.mock.calls.find(([path]) => path === '/dashboards/dash-9/layout')?.[1]?.body).toEqual({
+      version: 1,
+      widgets: [{ widget_key: 'dromedary.chart', grid_row: 0, grid_column: 0, grid_width: 6, grid_height: 3, settings: { chart: 'chart-1' } }]
     })
 
-    const wrapper = await mountIntegration(DashboardPage, 'dromedary', { route: '/dromedary/dashboards/dashboard-1' })
-    await settle()
-
-    expect(wrapper.find('[data-testid="dromedary-chart-chart-1"]').text()).toContain('Revenue by line')
-    expect(embed).toHaveBeenCalledTimes(1)
-
-    await wrapper.find('[data-testid="dromedary-chart-unpin"]').trigger('click')
-    await settle()
-
-    expect(callsTo(calls, 'DELETE', '/dashboards/{dashboard}/charts/{chart}')[0]?.path).toBe('/dashboards/dashboard-1/charts/chart-1')
-    expect(wrapper.find('[data-testid="dromedary-dashboard-empty"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 
-  it('deletes a dashboard and goes back to the list', async () => {
-    const calls = mockDromedary({ 'GET /dashboards/{dashboard}': { data: dashboard({ charts: [] }) }, 'DELETE /dashboards/{dashboard}': reply(204) })
+  it('says so when the dashboard could not be changed', async () => {
+    atrium()
+    api.mockImplementation(async (path) => {
+      if (path.endsWith('/layout')) {
+        throw new Error('409')
+      }
 
-    const wrapper = await mountIntegration(DashboardPage, 'dromedary', { route: '/dromedary/dashboards/dashboard-1' })
+      return path === '/dashboards' ? { data: [mine] } : { data: { ...mine, widgets: [] } }
+    })
+    mockDromedary({})
+
+    const wrapper = await mountIntegration(DromedaryAddToDashboard, 'dromedary', { props: { chart: chart({ saved: true }), open: false } })
+    await wrapper.setProps({ open: true })
     await settle()
 
-    await wrapper.find('[data-testid="dromedary-dashboard-delete"]').trigger('click')
+    inModal('dromedary-add-submit')?.click()
     await settle()
 
-    expect(callsTo(calls, 'DELETE', '/dashboards/{dashboard}')).toHaveLength(1)
-    expect(navigate).toHaveBeenCalledWith('/dromedary/dashboards')
-  })
+    expect(inModal('dromedary-add-failed')).not.toBeNull()
 
-  it('says so for a dashboard that is gone', async () => {
-    mockDromedary({ 'GET /dashboards/{dashboard}': reply(404) })
-
-    const wrapper = await mountIntegration(DashboardPage, 'dromedary', { route: '/dromedary/dashboards/dashboard-1' })
-    await settle()
-
-    expect(wrapper.find('[data-testid="dromedary-dashboard-not-found"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 })

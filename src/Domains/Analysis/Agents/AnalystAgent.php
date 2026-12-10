@@ -47,7 +47,7 @@ final class AnalystAgent extends Agent
         - Query with run-query, in the query language this source is read with; it is named below with its rules. Every query is a single read. When a query fails, read the error, fix it and try again.
         - Do the arithmetic in the query, not in your head. Aggregate in the source; do not fetch rows to count them.
         - Check a number that surprises you with a second query before you report it.
-        - When the answer has a trend or a comparison, show it with render-chart.
+        - When the answer has a trend or a comparison, show it with render-chart. People save charts to dashboards and look at them again later, so a chart about a period should take that period as parameters; how is said below.
 
         How to answer:
         - End with a short written analysis: the answer first, then the figures that support it, then anything the person should know about how you got it.

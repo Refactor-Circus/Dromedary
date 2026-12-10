@@ -8,11 +8,10 @@ use Dedoc\Scramble\Support\Generator\Schema;
 use Dedoc\Scramble\Support\Generator\Types\Type;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\ServiceProvider;
+use RefactorCircus\Dromedary\Domains\Chart\Resources\ChartResource;
 use RefactorCircus\Dromedary\Domains\Conversation\Resources\ConversationResource;
 use RefactorCircus\Dromedary\Domains\Conversation\Resources\MessageResource;
 use RefactorCircus\Dromedary\Domains\Conversation\Resources\StepResource;
-use RefactorCircus\Dromedary\Domains\Dashboard\Resources\ChartResource;
-use RefactorCircus\Dromedary\Domains\Dashboard\Resources\DashboardResource;
 use RefactorCircus\Dromedary\Domains\Knowledge\Resources\DefinitionResource;
 use RefactorCircus\Dromedary\Domains\Knowledge\Resources\TableNoteResource;
 use RefactorCircus\Dromedary\Domains\Knowledge\Resources\VerifiedQueryResource;
@@ -40,7 +39,6 @@ class WorkbenchServiceProvider extends ServiceProvider
         MessageResource::class,
         StepResource::class,
         ChartResource::class,
-        DashboardResource::class,
         DefinitionResource::class,
         VerifiedQueryResource::class,
         TableNoteResource::class,

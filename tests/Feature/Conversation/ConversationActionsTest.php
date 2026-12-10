@@ -11,6 +11,8 @@ use Laravel\Ai\Responses\Data\ToolCall;
 use RefactorCircus\Dromedary\Domains\Analysis\Agents\AnalystAgent;
 use RefactorCircus\Dromedary\Domains\Analysis\Contracts\Analyst;
 use RefactorCircus\Dromedary\Domains\Analysis\Jobs\RunAnalysisJob;
+use RefactorCircus\Dromedary\Domains\Chart\Actions\SaveChartAction;
+use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Actions\AskQuestionAction;
 use RefactorCircus\Dromedary\Domains\Conversation\Actions\CancelAnswerAction;
 use RefactorCircus\Dromedary\Domains\Conversation\Actions\DeleteConversationAction;
@@ -29,8 +31,6 @@ use RefactorCircus\Dromedary\Domains\Conversation\Events\StepRecordedActionEvent
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\ChartModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
 use RefactorCircus\Dromedary\Facades\Dromedary;
 use RefactorCircus\Keen\Contracts\UnauditedActionEvent;
@@ -247,29 +247,28 @@ it('shows a conversation and an answer with their steps and charts loaded', func
         ->and($shown->relationLoaded('charts'))->toBeTrue();
 });
 
-it('deletes a conversation with its messages, steps and unpinned charts, and keeps pinned charts', function (): void {
+it('deletes a conversation with its messages, steps and unsaved charts, and keeps saved charts', function (): void {
     $spec = json_encode(['mark' => 'bar', 'encoding' => ['x' => ['field' => 'line']]]);
 
     AnalystAgent::fake([
-        new ToolCall('c1', 'render-chart', ['title' => 'Pinned', 'query' => 'SELECT line FROM products', 'spec' => $spec]),
+        new ToolCall('c1', 'render-chart', ['title' => 'Saved', 'query' => 'SELECT line FROM products', 'spec' => $spec]),
         new ToolCall('c2', 'render-chart', ['title' => 'Loose', 'query' => 'SELECT line FROM products', 'spec' => $spec]),
         'Two charts.',
     ]);
 
     $answer = ask('Charts?', admin())->refresh();
-    $pinned = ChartModel::query()->where('title', 'Pinned')->sole();
+    $saved = ChartModel::query()->where('title', 'Saved')->sole();
 
-    $dashboard = DashboardModel::query()->create(['source' => 'shop', 'name' => 'Board']);
-    $dashboard->charts()->attach($pinned->id, ['position' => 1]);
+    app(SaveChartAction::class)->execute($saved);
 
     app(DeleteConversationAction::class)->execute($answer->conversation);
 
     expect(ConversationModel::query()->count())->toBe(0)
         ->and(MessageModel::query()->count())->toBe(0)
         ->and(StepModel::query()->count())->toBe(0)
-        ->and(ChartModel::query()->pluck('title')->all())->toBe(['Pinned'])
-        ->and($pinned->refresh()->message_id)->toBeNull()
-        ->and($dashboard->charts()->count())->toBe(1);
+        ->and(ChartModel::query()->pluck('title')->all())->toBe(['Saved'])
+        ->and($saved->refresh()->message_id)->toBeNull()
+        ->and($saved->saved_at)->not->toBeNull();
 });
 
 it('prunes conversations older than the retention, and nothing without one', function (): void {

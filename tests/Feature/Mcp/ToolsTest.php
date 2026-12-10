@@ -6,6 +6,11 @@ use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Mcp\Server\Registrar;
 use RefactorCircus\Dromedary\Domains\Analysis\Agents\AnalystAgent;
+use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\ListChartsTool;
+use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\SaveChartTool;
+use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\ShowChartTool;
+use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\UnsaveChartTool;
+use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\UpdateChartTool;
 use RefactorCircus\Dromedary\Domains\Conversation\Mcp\Tools\AskQuestionTool;
 use RefactorCircus\Dromedary\Domains\Conversation\Mcp\Tools\CancelAnswerTool;
 use RefactorCircus\Dromedary\Domains\Conversation\Mcp\Tools\DeleteConversationTool;
@@ -14,14 +19,6 @@ use RefactorCircus\Dromedary\Domains\Conversation\Mcp\Tools\ShowAnswerTool;
 use RefactorCircus\Dromedary\Domains\Conversation\Mcp\Tools\ShowConversationTool;
 use RefactorCircus\Dromedary\Domains\Conversation\Mcp\Tools\VerifyAnswerTool;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\CreateDashboardTool;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\DeleteDashboardTool;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\ListDashboardsTool;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\PinChartTool;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\ShowChartTool;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\ShowDashboardTool;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\UnpinChartTool;
-use RefactorCircus\Dromedary\Domains\Dashboard\Mcp\Tools\UpdateDashboardTool;
 use RefactorCircus\Dromedary\Domains\Knowledge\Mcp\Tools\CreateDefinitionTool;
 use RefactorCircus\Dromedary\Domains\Knowledge\Mcp\Tools\CreateTableNoteTool;
 use RefactorCircus\Dromedary\Domains\Knowledge\Mcp\Tools\CreateVerifiedQueryTool;
@@ -60,8 +57,8 @@ it('serves one tool per api operation, each with an output schema', function ():
     // Every route but the history, which Keen serves and gives its own tool.
     $routes = array_filter(array_keys(app('router')->getRoutes()->getRoutesByName()), fn (string $name): bool => str_starts_with($name, 'dromedary.') && $name !== 'dromedary.history.index');
 
-    expect(DromedaryServer::TOOLS)->toHaveCount(31)
-        ->and($routes)->toHaveCount(31)
+    expect(DromedaryServer::TOOLS)->toHaveCount(28)
+        ->and($routes)->toHaveCount(28)
         ->and(parityGaps())->toBe([]);
 
     foreach (DromedaryServer::TOOLS as $tool) {
@@ -152,25 +149,24 @@ it('manages knowledge', function (): void {
         ->and(tool(DeleteTableNoteTool::class, ['table_note' => $note['id']]))->toBe(['deleted' => true]);
 });
 
-it('manages dashboards and shows charts', function (): void {
+it('shows, saves, lists, changes and unsaves charts', function (): void {
     $admin = admin();
     $this->actingAs($admin);
 
     AnalystAgent::fake([
-        new ToolCall('c1', 'render-chart', ['title' => 'Prices', 'query' => 'SELECT name, price FROM products', 'spec' => json_encode(['mark' => 'bar', 'encoding' => ['x' => ['field' => 'name']]])]),
+        new ToolCall('c1', 'render-chart', ['title' => 'Revenue', 'query' => 'SELECT SUM(total) AS revenue FROM orders WHERE ordered_on >= :from AND ordered_on < :to', 'range' => 'all_time', 'spec' => json_encode(['mark' => 'bar', 'encoding' => ['y' => ['field' => 'revenue']]])]),
         'A chart.',
     ]);
 
     $chart = Dromedary::ask('shop', 'Chart?', $admin)->charts()->sole();
-    $dashboard = tool(CreateDashboardTool::class, ['source' => 'shop', 'name' => 'Sales'])['data'];
 
-    expect(tool(ShowChartTool::class, ['chart' => $chart->uuid])['data']['result']['rows'])->toHaveCount(3)
-        ->and(tool(UpdateDashboardTool::class, ['dashboard' => $dashboard['id'], 'name' => 'Revenue'])['data']['name'])->toBe('Revenue')
-        ->and(tool(PinChartTool::class, ['dashboard' => $dashboard['id'], 'chart' => $chart->uuid])['data']['charts'])->toHaveCount(1)
-        ->and(tool(ListDashboardsTool::class)['data'][0]['charts_count'])->toBe(1)
-        ->and(tool(ShowDashboardTool::class, ['dashboard' => $dashboard['id']])['data']['charts'][0]['title'])->toBe('Prices')
-        ->and(tool(UnpinChartTool::class, ['dashboard' => $dashboard['id'], 'chart' => $chart->uuid])['data']['charts'])->toBe([])
-        ->and(tool(DeleteDashboardTool::class, ['dashboard' => $dashboard['id']]))->toBe(['deleted' => true]);
+    expect(tool(ShowChartTool::class, ['chart' => $chart->uuid])['data'])->toMatchArray(['range' => 'all_time', 'saved' => false])
+        ->and(tool(ShowChartTool::class, ['chart' => $chart->uuid, 'from' => '2026-01-11', 'to' => '2026-02-01'])['data']['result']['rows'])->toBe([['revenue' => 38000]])
+        ->and(tool(ListChartsTool::class)['data'])->toBe([])
+        ->and(tool(SaveChartTool::class, ['chart' => $chart->uuid])['data']['saved'])->toBeTrue()
+        ->and(tool(ListChartsTool::class)['data'][0]['title'])->toBe('Revenue')
+        ->and(tool(UpdateChartTool::class, ['chart' => $chart->uuid, 'title' => 'Sales', 'range' => 'this_year'])['data'])->toMatchArray(['title' => 'Sales', 'range' => 'this_year'])
+        ->and(tool(UnsaveChartTool::class, ['chart' => $chart->uuid])['data']['saved'])->toBeFalse();
 });
 
 it('checks the same policies as the api', function (): void {
@@ -185,7 +181,6 @@ it('checks the same policies as the api', function (): void {
     mcpTool(ShowAnswerTool::class, ['answer' => $theirs->uuid])->assertHasErrors(['Unauthorized.']);
     mcpTool(ShowConversationTool::class, ['conversation' => $theirs->conversation->uuid])->assertHasErrors(['Unauthorized.']);
     mcpTool(CreateDefinitionTool::class, ['source' => 'shop', 'term' => 'x', 'meaning' => 'x'])->assertHasErrors(['Unauthorized.']);
-    mcpTool(CreateDashboardTool::class, ['source' => 'shop', 'name' => 'x'])->assertHasErrors(['Unauthorized.']);
 
     expect(tool(ListConversationsTool::class)['data'])->toBe([]);
 });

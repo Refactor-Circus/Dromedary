@@ -105,7 +105,7 @@ Limits, all under `dromedary.limits`:
 | Key | Default | What it bounds |
 | --- | --- | --- |
 | `timeout_ms` | 15000 | Each statement |
-| `max_rows` | 5000 | Rows read from a statement (charts, dashboards) |
+| `max_rows` | 5000 | Rows read from a statement (answers, charts) |
 | `model_rows` | 50 | Rows of a result handed to the model |
 | `model_bytes` | 16384 | Bytes of a result handed to the model |
 | `max_steps` | 15 | Tool calls of one answer |
@@ -133,11 +133,17 @@ What makes answers right for your business, per source:
 
 A saved query must pass the guard of its source, in that source's language (SQL, or ES|QL). For each question, every definition and note of the source is given to the analyst while they fit `limits.knowledge_bytes`, then the verified queries that share the most words with the question. To rank them another way (embeddings, say), bind your own `RefactorCircus\Dromedary\Domains\Knowledge\Contracts\Retriever`.
 
-## Charts and dashboards
+## Charts, saved charts and dashboards
 
-A chart is a [Vega-Lite](https://vega.github.io/vega-lite/) spec and the query that produces its data. The spec may hold a mark (`bar`, `line`, `area`, `point`, `arc`, `rect`, `text`) and an encoding, or layers of them, and nothing that carries data, loads, links or computes (`data`, `datasets`, `params`, `transform`, `href`, `url`): the arithmetic belongs in the SQL.
+A chart is a [Vega-Lite](https://vega.github.io/vega-lite/) spec and the query that produces its data. The spec may hold a mark (`bar`, `line`, `area`, `point`, `arc`, `rect`, `text`) and an encoding, or layers of them, and nothing that carries data, loads, links or computes (`data`, `datasets`, `params`, `transform`, `href`, `url`): the arithmetic belongs in the query.
 
-Showing a chart (`dromedary.charts.show`) re-runs its query through the same guard and read-only path, cached for `dromedary.dashboards.ttl` seconds. A chart whose query no longer runs answers with its spec and the reason. A dashboard belongs to one source and holds pinned charts of that source, in order; a pinned chart outlives the conversation it came from.
+Showing a chart (`dromedary.charts.show`) re-runs its query through the same guard and read-only path, cached per chart and period for `dromedary.charts.ttl` seconds; `fresh=1` runs it now. A chart whose query no longer runs answers with its spec and the reason.
+
+**Time ranges.** The analyst is told to write a question about a period with parameters instead of dates: `:from` and `:to` in SQL, `?from` and `?to` in ES|QL, with `to` exclusive. Such a chart has a default period (`range`), and whoever looks at it can ask for another: `?range=` with one of `today`, `yesterday`, `last_7_days`, `last_30_days`, `last_90_days`, `last_12_months`, `this_month`, `last_month`, `this_year`, `all_time`, or `?from=` and `?to=` with two days. The values are bound by the database driver, or sent as ES|QL parameters beside the query, and are never written into it. A chart whose query has no parameters has `range: null` and always shows the same rows.
+
+**Saved charts.** A chart belongs to its answer and goes when the conversation does, unless it is saved (`dromedary.charts.save`). A saved chart is listed (`dromedary.charts.index`), outlives its conversation, and is seen by everyone who may query its source, so it can sit on a shared dashboard. Whoever saved it, and holders of `dromedary.charts.manage`, can rename it, change its default period and stop keeping it.
+
+**Dashboards are Atrium's.** Dromedary has no dashboards of its own. Its Atrium module declares one widget, `dromedary.chart`, whose only setting is a chart id: each placement of it draws one saved chart, live, with the period control for whoever is looking. People build dashboards in Atrium out of whatever they asked for, beside every other package's widgets, and share them with Atrium's sharing. Without Atrium, the saved charts and the two chart endpoints are what you build a dashboard from.
 
 ## API
 
@@ -168,14 +174,11 @@ Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `
 | POST | `sources/{source}/table-notes` | `dromedary.table-notes.store` | `create-table-note-tool` |
 | PATCH | `table-notes/{tableNote}` | `dromedary.table-notes.update` | `update-table-note-tool` |
 | DELETE | `table-notes/{tableNote}` | `dromedary.table-notes.destroy` | `delete-table-note-tool` |
+| GET | `charts` | `dromedary.charts.index` | `list-charts-tool` |
 | GET | `charts/{chart}` | `dromedary.charts.show` | `show-chart-tool` |
-| GET | `dashboards` | `dromedary.dashboards.index` | `list-dashboards-tool` |
-| POST | `dashboards` | `dromedary.dashboards.store` | `create-dashboard-tool` |
-| GET | `dashboards/{dashboard}` | `dromedary.dashboards.show` | `show-dashboard-tool` |
-| PATCH | `dashboards/{dashboard}` | `dromedary.dashboards.update` | `update-dashboard-tool` |
-| DELETE | `dashboards/{dashboard}` | `dromedary.dashboards.destroy` | `delete-dashboard-tool` |
-| POST | `dashboards/{dashboard}/charts` | `dromedary.dashboards.pin` | `pin-chart-tool` |
-| DELETE | `dashboards/{dashboard}/charts/{chart}` | `dromedary.dashboards.unpin` | `unpin-chart-tool` |
+| PATCH | `charts/{chart}` | `dromedary.charts.update` | `update-chart-tool` |
+| POST | `charts/{chart}/save` | `dromedary.charts.save` | `save-chart-tool` |
+| DELETE | `charts/{chart}/save` | `dromedary.charts.unsave` | `unsave-chart-tool` |
 
 `POST conversations` takes `source`, `question` and an optional `conversation` to continue, and answers `202` with the pending answer. Poll `GET answers/{answer}` until `status` is `answered`, `failed` or `cancelled`. Records are addressed by uuid, sources by their config key. Lists are cursor paginated: pass `meta.next_cursor` back as `cursor`.
 
@@ -191,15 +194,14 @@ With `dromedary.authorization.enabled` on (the default), the API and the tools a
 | `dromedary.conversations.view-any` | Read and delete other people's conversations | admin |
 | `dromedary.knowledge.view` | Read definitions, verified queries and table notes | admin, member |
 | `dromedary.knowledge.manage` | Change knowledge, and mark answers correct | admin |
-| `dromedary.dashboards.view` | View dashboards and their charts | admin, member |
-| `dromedary.dashboards.manage` | Change dashboards and pin charts | admin |
+| `dromedary.charts.manage` | Rename, re-range and stop keeping charts other people saved | admin |
 | `dromedary.audit.view` | Read Dromedary's whole history in the audit log | admin |
 
-People read and delete their own conversations. A chart is seen by whoever may see its answer, and by anyone who may view dashboards once it is pinned. To deny one source to someone who holds `dromedary.sources.query`, define the Gate ability `dromedary.sources.query:{key}`; it is asked when it exists. Rename an ability in `dromedary.abilities`, swap a policy in `dromedary.policies`.
+People read and delete their own conversations. A chart is seen by whoever may see its answer, and once it is saved by everyone who may query its source. The asker saves it; whoever saved it can change it and stop keeping it. To deny one source to someone who holds `dromedary.sources.query`, define the Gate ability `dromedary.sources.query:{key}`; it is asked when it exists. Rename an ability in `dromedary.abilities`, swap a policy in `dromedary.policies`.
 
 ## Audit and history
 
-Asking, cancelling, verifying, and every knowledge and dashboard change are Keystone actions with event pairs, and [Keen](https://github.com/Refactor-Circus/Keen) records them. The analyst's own bookkeeping (each step, each settled answer, each stored chart) is not audited: the steps are kept on the answer instead.
+Asking, cancelling, verifying, every knowledge change, and saving, changing and unsaving a chart are Keystone actions with event pairs, and [Keen](https://github.com/Refactor-Circus/Keen) records them. The analyst's own bookkeeping (each step, each settled answer, each stored chart) is not audited: the steps are kept on the answer instead.
 
 Keen also serves the history, so Dromedary declares neither a route nor a tool for it:
 
@@ -225,10 +227,11 @@ After changing a route, a request rule, a Data `rules()` or a resource, run `com
 
 ## A UI with Atrium 3
 
-Dromedary's PHP ships no screens. Its Atrium module (JavaScript only, built from `atrium/` to `dist/atrium/` and declared in `composer.json` under `extra.atrium`) gives Atrium three navigation items:
+Dromedary's PHP ships no screens. Its Atrium module (JavaScript only, built from `atrium/` to `dist/atrium/` and declared in `composer.json` under `extra.atrium`) gives Atrium three navigation items and a dashboard widget:
 
-- **Ask**: the question box and your conversations. A conversation shows each answer as it is worked out, the steps behind it with their queries, its charts, and buttons to cancel it, mark it correct and pin a chart.
-- **Dashboards**: pinned charts, drawn over the rows their queries return now.
+- **Ask**: the question box and your conversations. A conversation shows each answer as it is worked out, the steps behind it with their queries, its charts, and buttons to cancel it, mark it correct, save a chart and add it to a dashboard.
+- **Saved charts**: every saved chart you may see, drawn over the rows its query returns now, with the same buttons.
+- **The `dromedary.chart` widget**: one saved chart on an Atrium dashboard. "Add to dashboard" saves the chart, then adds the widget to a dashboard you may change, or to a new one, after what is already there. A chart with a time range has a period control and every chart a refresh button; the period a viewer picks is theirs and is not stored. A widget added from Atrium's own picker starts empty and points to the saved charts, because Atrium gives a widget no way to choose its own setting.
 - **Knowledge**: definitions, verified queries and table notes per source.
 
 Charts are drawn with Vega's expression interpreter and a loader that loads nothing, so a spec is never evaluated as JavaScript and can show only its own query's rows. To change the module: `cd atrium && pnpm install && pnpm typecheck && pnpm test && pnpm build`, then commit `atrium/` and `dist/atrium/` together.
@@ -236,7 +239,7 @@ Charts are drawn with Vega's expression interpreter and a loader that loads noth
 ## Commands
 
 - `php artisan dromedary:schema {source} [--refresh]`: what a source offers the analyst.
-- `php artisan dromedary:prune`: delete conversations older than `dromedary.retention_days` (null, the default, keeps them forever). Pinned charts are kept. Schedule it.
+- `php artisan dromedary:prune`: delete conversations older than `dromedary.retention_days` (null, the default, keeps them forever). Saved charts are kept. Schedule it.
 
 ## Testing
 
@@ -256,7 +259,7 @@ The package's own suite: `composer test` (PHPStan, Pint, 100% type coverage, Pes
 
 ## Not built yet
 
-An evaluation harness (question sets with known answers, run on every prompt version), embedding-backed retrieval, live streaming of an answer, token budgets, scheduled reports, and dashboards that span sources.
+An evaluation harness (question sets with known answers, run on every prompt version), embedding-backed retrieval, live streaming of an answer, token budgets, scheduled reports, picking a chart from inside Atrium's widget picker, single-number and table widgets, and a screen to rename a saved chart (the API and the MCP tool do it).
 
 ## License
 

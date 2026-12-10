@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Dromedary\Domains\Source\Engines;
 
+use Carbon\CarbonImmutable;
 use RefactorCircus\Dromedary\Domains\Source\Contracts\Engine;
 use RefactorCircus\Dromedary\Domains\Source\Contracts\StatementGuard;
 use RefactorCircus\Dromedary\Domains\Source\Exceptions\QueryRejectedException;
@@ -32,7 +33,8 @@ final class DatabaseEngine implements Engine
     {
         $version = trim($this->sources->dialect($source)->name().' '.$this->sources->connection($source)->getServerVersion());
 
-        return "Write SQL for {$version}. Every query is a single read-only SELECT (or WITH ... SELECT).";
+        return "Write SQL for {$version}. Every query is a single read-only SELECT (or WITH ... SELECT).\n"
+            .'- When a question is about a period (last month, this year, recently), do not write the dates into the query. Compare the date column to the parameters :from and :to (`ordered_on >= :from AND ordered_on < :to`; :to is exclusive) and pass `range` with the period. The person can then look at the same chart for another period.';
     }
 
     public function introspect(Source $source): array
@@ -88,8 +90,17 @@ final class DatabaseEngine implements Engine
         return $this->guard->check($source, $query);
     }
 
-    public function execute(Source $source, string $statement, int $maxRows, int $timeoutMs): array
+    public function execute(Source $source, string $statement, int $maxRows, int $timeoutMs, array $parameters = []): array
     {
+        $bindings = [];
+
+        foreach ($parameters as $name => $value) {
+            // A bound on a day is sent as the day alone, which compares the
+            // same against a date and a timestamp column on every database.
+            $moment = CarbonImmutable::instance($value);
+            $bindings[$name] = $moment->format($moment->format('H:i:s') === '00:00:00' ? 'Y-m-d' : 'Y-m-d H:i:s');
+        }
+
         $dialect = $this->sources->dialect($source);
         $connection = $this->sources->connection($source);
         $rows = [];
@@ -100,7 +111,7 @@ final class DatabaseEngine implements Engine
         try {
             // The write PDO, which holds the read-only transaction: a
             // connection with read replicas would otherwise read outside it.
-            $cursor = $connection->cursor($statement, [], false);
+            $cursor = $connection->cursor($statement, $bindings, false);
 
             foreach ($cursor as $row) {
                 if (count($rows) >= $maxRows) {
@@ -124,6 +135,16 @@ final class DatabaseEngine implements Engine
         }
 
         return ['rows' => $rows, 'truncated' => $truncated];
+    }
+
+    public function parameters(string $statement): array
+    {
+        // Outside strings and quoted names only: `'12:from'` is no parameter.
+        $bare = (string) preg_replace('/\'(?:[^\']|\'\')*\'|"(?:[^"]|"")*"|`[^`]*`/', "''", $statement);
+
+        preg_match_all('/(?<![:\w]):(from|to)\b/i', $bare, $matches);
+
+        return array_values(array_unique(array_map(strtolower(...), $matches[1])));
     }
 
     /**

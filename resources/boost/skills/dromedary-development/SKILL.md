@@ -3,7 +3,7 @@ name: dromedary-development
 description: >
   Ask questions about configured databases in plain English with refactor-circus/dromedary, a JSON API plus MCP tools on
   Cortex: sources and read-only execution, Dromedary::ask() and Dromedary::fake(), the analyst agent and its prompt,
-  definitions, verified queries and table notes, Vega-Lite charts and dashboards, the OpenAPI document and the
+  definitions, verified queries and table notes, Vega-Lite charts, saved charts and their time ranges, the OpenAPI document and the
   @refactor-circus/dromedary-client TypeScript client, authorization abilities, and the dromedary:schema / dromedary:prune commands.
 license: MIT
 metadata:
@@ -45,15 +45,15 @@ $answer = Dromedary::ask('shop', 'Which product line grew fastest last quarter?'
 - `AnalystAgent` is a Cortex concrete agent registered as `dromedary-analyst`. Its prompt is overridden in Cortex; its tools are `#[LockedTools]`.
 - Limits are under `dromedary.limits` (`max_steps`, `deadline_seconds`, `model_rows`, `model_bytes`, `timeout_ms`, `max_rows`, `asks_per_minute`, `knowledge_bytes`).
 
-## Knowledge, charts, dashboards
+## Knowledge and charts
 
 - Definitions, verified queries and table notes per source; a saved query must pass its source's guard. `POST answers/{answer}/verify` turns an answer into a verified query.
 - Bind `Domains\Knowledge\Contracts\Retriever` to rank knowledge another way.
-- Charts are Vega-Lite specs (mark and encoding only, no data of their own) with the query behind them. `GET charts/{chart}` re-runs the query. Dashboards hold pinned charts of one source.
+- Charts are Vega-Lite specs (mark and encoding only, no data of their own) with the query behind them. `GET charts/{chart}` re-runs the query; `?range=last_30_days` or `?from=&to=` shows a chart whose query uses the `from`/`to` parameters for another period. `POST charts/{chart}/save` keeps a chart without its conversation and shows it to everyone who may query its source; `GET charts` lists the saved ones. Dashboards are Atrium's: the `dromedary.chart` widget draws one saved chart per placement (setting `chart`: the chart id).
 
 ## Authorization
 
-Abilities: `dromedary.sources.query`, `dromedary.conversations.view-any`, `dromedary.knowledge.view`, `dromedary.knowledge.manage`, `dromedary.dashboards.view`, `dromedary.dashboards.manage`. Deny one source with the Gate ability `dromedary.sources.query:{key}`. Policies are swapped in `dromedary.policies`.
+Abilities: `dromedary.sources.query`, `dromedary.conversations.view-any`, `dromedary.knowledge.view`, `dromedary.knowledge.manage`, `dromedary.charts.manage`, `dromedary.audit.view`. Deny one source with the Gate ability `dromedary.sources.query:{key}`. Policies are swapped in `dromedary.policies`.
 
 ## Testing
 

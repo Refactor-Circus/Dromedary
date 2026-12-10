@@ -7,8 +7,8 @@ namespace RefactorCircus\Dromedary\Domains\Conversation\Resources;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Http\Request;
 use Illuminate\JsonSchema\Types\Type;
+use RefactorCircus\Dromedary\Domains\Chart\Resources\ChartResource;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Resources\ChartResource;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 
 /**

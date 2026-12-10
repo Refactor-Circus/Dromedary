@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Dromedary\Domains\Source\Contracts;
 
+use DateTimeInterface;
 use RefactorCircus\Dromedary\Domains\Source\Exceptions\QueryRejectedException;
 use RefactorCircus\Dromedary\Domains\Source\Support\Source;
 use RefactorCircus\Dromedary\Domains\Source\Support\TableSchema;
@@ -46,9 +47,18 @@ interface Engine
      * Run a statement `check()` returned, read-only, stopping at the timeout
      * and reading at most `$maxRows` rows.
      *
+     * @param  array<string, DateTimeInterface>  $parameters  A value for each parameter `parameters()` found.
      * @return array{rows: list<array<string, mixed>>, truncated: bool, multi_valued?: list<string>}
      */
-    public function execute(Source $source, string $statement, int $maxRows, int $timeoutMs): array;
+    public function execute(Source $source, string $statement, int $maxRows, int $timeoutMs, array $parameters = []): array;
+
+    /**
+     * Which of the time-range parameters, `from` and `to`, a statement
+     * `check()` returned uses. They are bound, never written into the query.
+     *
+     * @return list<string>
+     */
+    public function parameters(string $statement): array;
 
     /**
      * Whether a result column carries a hidden column's name and must be

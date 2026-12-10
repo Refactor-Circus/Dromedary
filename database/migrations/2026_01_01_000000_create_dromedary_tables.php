@@ -78,9 +78,13 @@ return new class extends Migration
             $table->string('source', 64);
             $table->text('question');
             $table->longText('query');
+            // The period shown by default, for a query with a time range.
+            $table->string('range', 32)->nullable();
+            $table->timestamp('saved_at')->nullable();
+            $table->string('saved_by')->nullable();
             $table->timestamps();
 
-            $table->index('source');
+            $table->index(['source', 'saved_at']);
         });
 
         Schema::create(Tables::name('table_notes'), function (Blueprint $table): void {
@@ -102,33 +106,19 @@ return new class extends Migration
             $table->string('title');
             $table->json('spec');
             $table->longText('query');
+            // The period shown by default, for a query with a time range.
+            $table->string('range', 32)->nullable();
+            $table->timestamp('saved_at')->nullable();
+            $table->string('saved_by')->nullable();
             $table->timestamps();
 
-            $table->index('source');
-        });
-
-        Schema::create(Tables::name('dashboards'), function (Blueprint $table): void {
-            $table->id();
-            $table->uuid('uuid')->unique();
-            $table->string('source', 64);
-            $table->string('name');
-            $table->timestamps();
-
-            $table->index('source');
-        });
-
-        Schema::create(Tables::name('dashboard_chart'), function (Blueprint $table): void {
-            $table->foreignId('dashboard_id')->constrained(Tables::name('dashboards'))->cascadeOnDelete();
-            $table->foreignId('chart_id')->constrained(Tables::name('charts'))->cascadeOnDelete();
-            $table->unsignedInteger('position')->default(0);
-
-            $table->primary(['dashboard_id', 'chart_id']);
+            $table->index(['source', 'saved_at']);
         });
     }
 
     public function down(): void
     {
-        foreach (['dashboard_chart', 'dashboards', 'charts', 'table_notes', 'verified_queries', 'definitions', 'steps', 'messages', 'conversations'] as $table) {
+        foreach (['charts', 'table_notes', 'verified_queries', 'definitions', 'steps', 'messages', 'conversations'] as $table) {
             Schema::dropIfExists(Tables::name($table));
         }
     }

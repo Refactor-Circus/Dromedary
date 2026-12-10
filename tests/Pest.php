@@ -123,7 +123,7 @@ function parityGaps(): array
 
     // What only the analysis itself does is no operation of the API: it
     // records its steps, settles its answer and stores its charts.
-    $internal = array_fill_keys(['RecordStepAction', 'SettleAnswerAction', 'StoreChartAction', 'DeleteUnpinnedChartsAction'], ['http', 'mcp']);
+    $internal = array_fill_keys(['RecordStepAction', 'SettleAnswerAction', 'StoreChartAction', 'DeleteUnsavedChartsAction'], ['http', 'mcp']);
 
     return Parity::gaps($root.'/Domains/*/Actions/*.php', [
         'http' => $root.'/Domains/*/Http/Requests/*.php',

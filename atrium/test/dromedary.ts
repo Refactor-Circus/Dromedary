@@ -1,6 +1,6 @@
 import type { AtriumIntegrationScreenData } from '@refactor-circus/atrium'
 import { mockPackageApi, type PackageCall } from '@refactor-circus/atrium/testing'
-import type { Chart, Conversation, Dashboard, Definition, Message, Source, TableNote, VerifiedQuery } from '../src/components/api'
+import type { Chart, Conversation, Definition, Message, Source, TableNote, VerifiedQuery } from '../src/components/api'
 
 /*
  * Payloads for the Dromedary suites, typed against Dromedary's generated
@@ -17,6 +17,9 @@ export function chart(overrides: Partial<Chart> = {}): Chart {
     title: 'Revenue by line',
     spec: { mark: 'bar', encoding: { x: { field: 'line' }, y: { field: 'revenue' } } },
     query: 'SELECT line, SUM(total) AS revenue FROM orders GROUP BY line',
+    range: null,
+    saved: false,
+    saved_at: null,
     created_at: '2026-12-01T10:00:00Z',
     ...overrides
   }
@@ -65,10 +68,6 @@ export function conversation(overrides: Partial<Conversation> = {}): Conversatio
   }
 }
 
-export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
-  return { id: 'dashboard-1', source: 'shop', name: 'Sales', updated_at: '2026-12-01T10:00:00Z', ...overrides }
-}
-
 export const definition: Definition = { id: 'definition-1', source: 'shop', term: 'Big order', slug: 'big-order', meaning: 'Over 25000 cents.', query: 'total > 25000', updated_at: '2026-12-01T10:00:00Z' }
 
 export const verifiedQuery: VerifiedQuery = { id: 'query-1', source: 'shop', question: 'How many orders?', query: 'SELECT COUNT(*) FROM orders', updated_at: '2026-12-01T10:00:00Z' }
@@ -95,8 +94,7 @@ const SCREENS: Record<string, ['list' | 'detail', string]> = {
   'dromedary.conversation': ['detail', '/dromedary/conversations/:conversation'],
   'dromedary.sources': ['list', '/dromedary/knowledge'],
   'dromedary.knowledge': ['detail', '/dromedary/knowledge/:source'],
-  'dromedary.dashboards': ['list', '/dromedary/dashboards'],
-  'dromedary.dashboard': ['detail', '/dromedary/dashboards/:dashboard']
+  'dromedary.charts': ['list', '/dromedary/charts']
 }
 
 /** The Dromedary screen `atrium.screens.show` would answer for `path` (`/screens/dromedary.conversation`). */

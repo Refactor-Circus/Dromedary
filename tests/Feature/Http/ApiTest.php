@@ -6,9 +6,8 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Responses\Data\ToolCall;
 use RefactorCircus\Dromedary\Domains\Analysis\Agents\AnalystAgent;
+use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\ChartModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\TableNoteModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
@@ -42,8 +41,7 @@ it('answers guests 401 on every route', function (string $method, string $uri): 
     ['GET', '/sources/shop/verified-queries'], ['POST', '/sources/shop/verified-queries'], ['GET', '/verified-queries/x'],
     ['PATCH', '/verified-queries/x'], ['DELETE', '/verified-queries/x'], ['GET', '/sources/shop/table-notes'],
     ['POST', '/sources/shop/table-notes'], ['PATCH', '/table-notes/x'], ['DELETE', '/table-notes/x'], ['GET', '/charts/x'],
-    ['GET', '/dashboards'], ['POST', '/dashboards'], ['GET', '/dashboards/x'], ['PATCH', '/dashboards/x'],
-    ['DELETE', '/dashboards/x'], ['POST', '/dashboards/x/charts'], ['DELETE', '/dashboards/x/charts/y'],
+    ['GET', '/charts'], ['PATCH', '/charts/x'], ['POST', '/charts/x/save'], ['DELETE', '/charts/x/save'],
 ]);
 
 it('lists and shows sources to those who may query them', function (): void {
@@ -242,10 +240,9 @@ it('manages verified queries and table notes', function (): void {
         ->and(TableNoteModel::query()->count())->toBe(0);
 });
 
-it('lets members read knowledge and dashboards but not change them', function (): void {
+it('lets members read knowledge but not change it', function (): void {
     $permissions = FakePermissions::install();
     $definition = DefinitionModel::query()->create(['source' => 'shop', 'term' => 'Big', 'slug' => 'big', 'meaning' => 'Large.']);
-    $dashboard = DashboardModel::query()->create(['source' => 'shop', 'name' => 'Sales']);
 
     $this->actingAs(member('Grace Hopper', $permissions));
 
@@ -257,41 +254,73 @@ it('lets members read knowledge and dashboards but not change them', function ()
     $this->postJson(API.'/sources/shop/verified-queries', ['question' => 'x', 'query' => 'SELECT 1'])->assertForbidden();
     $this->postJson(API.'/sources/shop/table-notes', ['table' => 'orders', 'note' => 'x'])->assertForbidden();
 
-    $this->getJson(API.'/dashboards')->assertOk()->assertJsonCount(1, 'data');
-    $this->getJson(API.'/dashboards/'.$dashboard->uuid)->assertOk();
-    $this->postJson(API.'/dashboards', ['source' => 'shop', 'name' => 'x'])->assertForbidden();
-    $this->patchJson(API.'/dashboards/'.$dashboard->uuid, ['name' => 'x'])->assertForbidden();
-    $this->deleteJson(API.'/dashboards/'.$dashboard->uuid)->assertForbidden();
-    $this->postJson(API.'/dashboards/'.$dashboard->uuid.'/charts', ['chart' => '0193a5b0-0000-7000-8000-000000000000'])->assertForbidden();
-
     $this->actingAs(user('No Abilities'));
 
     $this->getJson(API.'/sources/shop/definitions')->assertForbidden();
-    $this->getJson(API.'/dashboards')->assertForbidden();
 });
 
-it('manages dashboards and pins charts', function (): void {
+it('saves a chart for everyone who may query its source, and lets its saver change it', function (): void {
+    $permissions = FakePermissions::install();
+    $ada = member('Ada Lovelace', $permissions);
+    $grace = member('Grace Hopper', $permissions);
+    $chart = answered($ada)->charts()->sole();
+
+    // Unsaved, it is the asker's alone, and only the asker can save it.
+    $this->actingAs($grace);
+    $this->getJson(API.'/charts/'.$chart->uuid)->assertForbidden();
+    $this->postJson(API.'/charts/'.$chart->uuid.'/save')->assertForbidden();
+    $this->getJson(API.'/charts')->assertOk()->assertJsonCount(0, 'data');
+
+    $this->actingAs($ada);
+    $this->patchJson(API.'/charts/'.$chart->uuid, ['title' => 'x'])->assertForbidden();
+    $this->postJson(API.'/charts/'.$chart->uuid.'/save')->assertOk()->assertJsonPath('data.saved', true);
+    $this->patchJson(API.'/charts/'.$chart->uuid, ['title' => 'Price list'])->assertOk()->assertJsonPath('data.title', 'Price list');
+    $this->patchJson(API.'/charts/'.$chart->uuid, ['range' => 'this_year'])->assertUnprocessable()->assertJsonValidationErrors(['range']);
+
+    // Saved, whoever may query the source sees and lists it, but cannot change it.
+    $this->actingAs($grace);
+    $this->getJson(API.'/charts/'.$chart->uuid)->assertOk()->assertJsonPath('data.result.rows.0.name', 'Mortise lock')->assertJsonPath('data.window', null);
+    $this->getJson(API.'/charts')->assertOk()->assertJsonPath('data.0.id', $chart->uuid);
+    $this->getJson(API.'/charts?source=other')->assertOk()->assertJsonCount(0, 'data');
+    $this->patchJson(API.'/charts/'.$chart->uuid, ['title' => 'x'])->assertForbidden();
+    $this->deleteJson(API.'/charts/'.$chart->uuid.'/save')->assertForbidden();
+
+    // Someone who may not query the source sees neither.
+    $this->actingAs(user('No Abilities'));
+    $this->getJson(API.'/charts/'.$chart->uuid)->assertForbidden();
+    $this->getJson(API.'/charts')->assertOk()->assertJsonCount(0, 'data');
+
+    // A holder of charts.manage can change and unsave anyone's.
+    $manager = member('Alan Turing', $permissions);
+    $permissions->grant($manager, 'dromedary.charts.manage');
+    $this->actingAs($manager);
+    $this->deleteJson(API.'/charts/'.$chart->uuid.'/save')->assertOk()->assertJsonPath('data.saved', false);
+
+    expect(ChartModel::query()->count())->toBe(1);
+});
+
+it('shows a chart for the period asked for', function (): void {
     $admin = admin();
-    $chart = answered($admin)->charts()->sole();
+
+    AnalystAgent::fake([
+        new ToolCall('c1', 'render-chart', ['title' => 'Revenue', 'range' => 'all_time', 'query' => 'SELECT SUM(total) AS revenue FROM orders WHERE ordered_on >= :from AND ordered_on < :to', 'spec' => json_encode(['mark' => 'bar', 'encoding' => ['y' => ['field' => 'revenue']]])]),
+        'Revenue.',
+    ]);
+
+    $chart = Dromedary::ask('shop', 'Revenue?', $admin)->charts()->sole();
     $this->actingAs($admin);
 
-    $id = $this->postJson(API.'/dashboards', ['source' => 'shop', 'name' => 'Sales'])->assertCreated()->assertJsonPath('data.name', 'Sales')->json('data.id');
+    $this->getJson(API.'/charts/'.$chart->uuid)->assertOk()
+        ->assertJsonPath('data.range', 'all_time')
+        ->assertJsonPath('data.window.range', 'all_time')
+        ->assertJsonPath('data.result.rows.0.revenue', 122000);
 
-    $this->postJson(API.'/dashboards', ['source' => 'warehouse', 'name' => 'x'])->assertUnprocessable()->assertJsonValidationErrors(['source']);
-    $this->patchJson(API.'/dashboards/'.$id, ['name' => 'Revenue'])->assertOk()->assertJsonPath('data.name', 'Revenue');
-    $this->postJson(API.'/dashboards/'.$id.'/charts', ['chart' => $chart->uuid])->assertOk()->assertJsonPath('data.charts.0.id', $chart->uuid);
-    $this->postJson(API.'/dashboards/'.$id.'/charts', ['chart' => '0193a5b0-0000-7000-8000-000000000000'])->assertUnprocessable()->assertJsonValidationErrors(['chart']);
-    $this->getJson(API.'/dashboards')->assertOk()->assertJsonPath('data.0.charts_count', 1);
-    $this->getJson(API.'/dashboards/'.$id)->assertOk()->assertJsonCount(1, 'data.charts')->assertJsonPath('data.charts.0.title', 'Prices');
+    $this->getJson(API.'/charts/'.$chart->uuid.'?from=2026-01-11&to=2026-02-01')->assertOk()
+        ->assertJsonPath('data.window.range', null)
+        ->assertJsonPath('data.result.rows.0.revenue', 38000);
 
-    // Pinned, so anyone who may view dashboards sees it, whoever asked.
-    $this->actingAs(member('Grace Hopper'));
-    $this->getJson(API.'/charts/'.$chart->uuid)->assertOk();
-
-    $this->actingAs(admin('Second Admin'));
-    $this->deleteJson(API.'/dashboards/'.$id.'/charts/'.$chart->uuid)->assertOk()->assertJsonCount(0, 'data.charts');
-    $this->deleteJson(API.'/dashboards/'.$id)->assertNoContent();
-
-    expect(DashboardModel::query()->count())->toBe(0)
-        ->and(ChartModel::query()->count())->toBe(1);
+    $this->getJson(API.'/charts/'.$chart->uuid.'?range=today')->assertOk()->assertJsonPath('data.result.rows.0.revenue', null);
+    $this->getJson(API.'/charts/'.$chart->uuid.'?range=sometime')->assertUnprocessable()->assertJsonValidationErrors(['range']);
+    $this->getJson(API.'/charts/'.$chart->uuid.'?from=2026-02-01')->assertUnprocessable()->assertJsonValidationErrors(['to']);
+    $this->getJson(API.'/charts/'.$chart->uuid.'?from=2026-02-01&to=2026-01-01')->assertUnprocessable()->assertJsonValidationErrors(['to']);
 });

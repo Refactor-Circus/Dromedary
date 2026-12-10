@@ -26,7 +26,5 @@ final class Tables extends KeystoneTables
         'verified_queries' => 'dromedary_verified_queries',
         'table_notes' => 'dromedary_table_notes',
         'charts' => 'dromedary_charts',
-        'dashboards' => 'dromedary_dashboards',
-        'dashboard_chart' => 'dromedary_dashboard_chart',
     ];
 }

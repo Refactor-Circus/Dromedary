@@ -15,9 +15,9 @@
       "sort": 60
     },
     {
-      "label": "Dashboards",
-      "path": "/dromedary/dashboards",
-      "icon": "i-lucide-layout-dashboard",
+      "label": "Saved charts",
+      "path": "/dromedary/charts",
+      "icon": "i-lucide-bookmark",
       "group": "Dromedary",
       "sort": 61
     },
@@ -27,6 +27,22 @@
       "icon": "i-lucide-book-open",
       "group": "Dromedary",
       "sort": 62
+    }
+  ],
+  "widgets": [
+    {
+      "key": "dromedary.chart",
+      "label": "Chart",
+      "description": "A saved Dromedary chart, drawn over the rows its query returns now. Add one from an answer or from Saved charts.",
+      "icon": "i-lucide-chart-column",
+      "size": {
+        "width": 6,
+        "height": 3
+      },
+      "min_size": {
+        "width": 3,
+        "height": 2
+      }
     }
   ],
   "screens": [
@@ -51,14 +67,9 @@
       "path": "/dromedary/knowledge/:source"
     },
     {
-      "key": "dromedary.dashboards",
+      "key": "dromedary.charts",
       "kind": "list",
-      "path": "/dromedary/dashboards"
-    },
-    {
-      "key": "dromedary.dashboard",
-      "kind": "detail",
-      "path": "/dromedary/dashboards/:dashboard"
+      "path": "/dromedary/charts"
     }
   ]
 }

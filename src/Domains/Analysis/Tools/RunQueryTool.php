@@ -9,6 +9,7 @@ use Laravel\Ai\Tools\Request;
 use RefactorCircus\Dromedary\Domains\Analysis\Support\RunState;
 use RefactorCircus\Dromedary\Domains\Analysis\Support\ToolOutcome;
 use RefactorCircus\Dromedary\Domains\Source\Services\QueryRunner;
+use RefactorCircus\Dromedary\Domains\Source\Support\TimeRange;
 
 final class RunQueryTool extends AnalystTool
 {
@@ -33,6 +34,7 @@ final class RunQueryTool extends AnalystTool
     {
         return [
             'query' => $schema->string()->description('A single read-only query in the query language of this source.')->required(),
+            'range' => $schema->string()->enum(TimeRange::PRESETS)->description('The period, for a query that uses the from and to parameters.'),
         ];
     }
 
@@ -44,7 +46,7 @@ final class RunQueryTool extends AnalystTool
     protected function call(RunState $run, Request $request): ToolOutcome
     {
         $statement = $request->string('query')->toString();
-        $result = $this->runner->run($run->source, $statement);
+        $result = $this->runner->run($run->source, $statement, range: $this->range($request));
 
         if (! $run->source->shareRows && ! $this->runner->aggregateOnly($run->source, $statement)) {
             return new ToolOutcome($this->json([

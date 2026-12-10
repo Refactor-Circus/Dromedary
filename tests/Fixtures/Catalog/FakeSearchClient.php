@@ -13,7 +13,7 @@ use RefactorCircus\Dromedary\Domains\Source\Contracts\SearchClient;
  */
 final class FakeSearchClient implements SearchClient
 {
-    /** @var list<array{connection: string, query: string, timeout: int}> */
+    /** @var list<array{connection: string, query: string, timeout: int, params?: array<string, string>}> */
     public array $queries = [];
 
     /** @var list<string> */
@@ -87,9 +87,9 @@ final class FakeSearchClient implements SearchClient
         };
     }
 
-    public function esql(string $connection, string $query, int $timeoutMs): array
+    public function esql(string $connection, string $query, int $timeoutMs, array $params = []): array
     {
-        $this->queries[] = ['connection' => $connection, 'query' => $query, 'timeout' => $timeoutMs];
+        $this->queries[] = ['connection' => $connection, 'query' => $query, 'timeout' => $timeoutMs] + ($params === [] ? [] : ['params' => $params]);
 
         return ($this->answer)($query);
     }

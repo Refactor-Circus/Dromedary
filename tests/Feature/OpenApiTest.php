@@ -70,8 +70,8 @@ it('documents every route, with paths relative to the prefix', function (): void
         $operations += count(array_intersect(array_keys((array) $methods), ['get', 'post', 'patch', 'delete']));
     }
 
-    // Dromedary's 31 operations and the history, which Keen serves.
-    expect($operations)->toBe(32)
+    // Dromedary's 28 operations and the history, which Keen serves.
+    expect($operations)->toBe(29)
         ->and(array_keys((array) $document['paths']))->toContain('/history')
         ->and($document['info']['title'] ?? null)->toBe('Dromedary')
         ->and(array_keys((array) $document['components']['schemas']))->toContain('MessageResource', 'ChartResource', 'SourceResource');

@@ -11,7 +11,7 @@ export type Conversation = components['schemas']['ConversationResource']
 export type Message = components['schemas']['MessageResource']
 export type Step = NonNullable<Message['steps']>[number]
 export type Chart = components['schemas']['ChartResource']
-export type Dashboard = components['schemas']['DashboardResource']
+export type ChartRange = NonNullable<Chart['range']>
 export type Definition = components['schemas']['DefinitionResource']
 export type VerifiedQuery = components['schemas']['VerifiedQueryResource']
 export type TableNote = components['schemas']['TableNoteResource']
@@ -47,3 +47,12 @@ export function fieldErrors(error: unknown): Record<string, string[]> {
 export function firstError(error: unknown): string | null {
   return Object.values(fieldErrors(error))[0]?.[0] ?? null
 }
+
+/** The named periods a chart with a time range can be shown for, in the order they are offered. */
+export const RANGES: ChartRange[] = [
+  'today', 'yesterday', 'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months',
+  'this_month', 'last_month', 'this_year', 'all_time'
+]
+
+/** The widget a saved chart is placed on an Atrium dashboard as, and its size there. */
+export const CHART_WIDGET = { key: 'dromedary.chart', width: 6, height: 3 } as const

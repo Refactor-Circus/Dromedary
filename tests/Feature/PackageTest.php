@@ -7,13 +7,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Mcp\Server\Registrar;
+use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\AnswerStatus;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\MessageRole;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\ChartModel;
-use RefactorCircus\Dromedary\Domains\Dashboard\Models\DashboardModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\TableNoteModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
@@ -46,7 +45,6 @@ function oneOfEach(): array
         VerifiedQueryModel::class => VerifiedQueryModel::query()->create(['source' => 'shop', 'question' => 'Q?', 'query' => 'SELECT 1']),
         TableNoteModel::class => TableNoteModel::query()->create(['source' => 'shop', 'table_name' => 'orders', 'note' => 'Note.']),
         ChartModel::class => ChartModel::query()->create(['source' => 'shop', 'title' => 'Chart', 'spec' => ['mark' => 'bar'], 'query' => 'SELECT 1']),
-        DashboardModel::class => DashboardModel::query()->create(['source' => 'shop', 'name' => 'Board']),
     ];
 }
 
@@ -65,14 +63,14 @@ it('follows the suite config pattern', function (): void {
 it('ships safe defaults', function (): void {
     $config = require dirname(__DIR__, 2).'/config/dromedary.php';
 
-    expect(array_keys($config))->toBe(['sources', 'limits', 'queue', 'dashboards', 'retention_days', 'tables', 'routes', 'mcp', 'authorization', 'abilities', 'policies', 'audit', 'cortex'])
+    expect(array_keys($config))->toBe(['sources', 'limits', 'queue', 'charts', 'retention_days', 'tables', 'routes', 'mcp', 'authorization', 'abilities', 'policies', 'audit', 'cortex'])
         ->and($config['sources'])->toBe([])
         ->and($config['limits'])->toBe([
             'timeout_ms' => 15000, 'max_rows' => 5000, 'model_rows' => 50, 'model_bytes' => 16384,
             'max_steps' => 15, 'deadline_seconds' => 180, 'asks_per_minute' => 10, 'knowledge_bytes' => 8192,
         ])
         ->and($config['queue']['sync'])->toBeFalse()
-        ->and($config['dashboards'])->toBe(['ttl' => 300])
+        ->and($config['charts'])->toBe(['ttl' => 300])
         ->and($config['retention_days'])->toBeNull()
         ->and($config['tables'])->toBe(Tables::DEFAULTS)
         ->and($config['routes']['middleware'])->toBe(['api', 'auth:api'])
@@ -153,7 +151,7 @@ it('fires a lifecycle event for every hook of every model', function (): void {
         $model->delete();
     }
 
-    foreach ([ConversationModel::class, MessageModel::class, StepModel::class, DefinitionModel::class, VerifiedQueryModel::class, TableNoteModel::class, ChartModel::class, DashboardModel::class] as $class) {
+    foreach ([ConversationModel::class, MessageModel::class, StepModel::class, DefinitionModel::class, VerifiedQueryModel::class, TableNoteModel::class, ChartModel::class] as $class) {
         expect(array_keys($events[$class] ?? []))->toEqualCanonicalizing(Arch::MODEL_HOOKS, $class.' misses a lifecycle event.');
     }
 });
@@ -167,7 +165,7 @@ it('declares its abilities, all for admin and three for member', function (): vo
     }
 
     expect(array_values(array_filter(array_keys(DromedaryAbilities::ABILITIES), fn (string $ability): bool => in_array('member', DromedaryAbilities::grantTo($ability), true))))
-        ->toBe(['dromedary.sources.query', 'dromedary.knowledge.view', 'dromedary.dashboards.view'])
+        ->toBe(['dromedary.sources.query', 'dromedary.knowledge.view'])
         ->and(DromedaryAbilities::grantTo('dromedary.nope'))->toBe([]);
 });
 
@@ -192,7 +190,7 @@ it('lets everyone signed in through with authorization off', function (): void {
 
     $this->getJson('/api/dromedary/sources')->assertOk()->assertJsonCount(1, 'data');
     $this->postJson('/api/dromedary/conversations', ['source' => 'shop', 'question' => 'Open?'])->assertStatus(202);
-    $this->getJson('/api/dromedary/dashboards')->assertOk();
+    $this->getJson('/api/dromedary/charts')->assertOk();
 });
 
 it('still authenticates with authorization off', function (): void {

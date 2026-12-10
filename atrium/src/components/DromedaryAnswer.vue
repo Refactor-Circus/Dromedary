@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { integrationData, useAtriumIntegration } from '@refactor-circus/atrium'
 import DromedaryChart from './DromedaryChart.vue'
-import DromedaryPin from './DromedaryPin.vue'
+import DromedarySave from './DromedarySave.vue'
 import { isSettled, statusColor, type Message } from './api'
 
 /**
@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
     <div v-if="charts.length > 0" class="mt-4 grid gap-4" data-testid="dromedary-answer-charts">
       <DromedaryChart v-for="chart in charts" :key="chart.id" :chart="chart">
         <template #actions>
-          <DromedaryPin :chart="chart" />
+          <DromedarySave :chart="chart" />
         </template>
       </DromedaryChart>
     </div>

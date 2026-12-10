@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import DromedaryAnswer from '../src/components/DromedaryAnswer.vue'
 import DromedaryChart from '../src/components/DromedaryChart.vue'
-import { isSettled, statusColor } from '../src/components/api'
-import { answer, callsTo, chart, dashboard, mockDromedary, page, rendered } from './dromedary'
-import { chooseOption, mountIntegration, reply, resetPackageApis, settle } from '@refactor-circus/atrium/testing'
+import { RANGES, isSettled, statusColor } from '../src/components/api'
+import { answer, callsTo, chart, mockDromedary, rendered } from './dromedary'
+import { chooseOption, mountIntegration, reply, resetPackageApis, selectValue, selectValues, settle } from '@refactor-circus/atrium/testing'
 
 /*
  * One answer (AC 35): its status, analysis, steps and charts; polling until
- * it settles; cancelling, marking correct and pinning a chart. Charts are
+ * it settles; cancelling, marking correct and saving a chart. Charts are
  * drawn by Vega, stubbed here: what matters is what it is handed.
  */
 
@@ -141,29 +141,46 @@ describe('<DromedaryAnswer>', () => {
     expect(wrapper.find('[data-testid="dromedary-answer-action-failed"]').exists()).toBe(true)
   })
 
-  it('draws the answer\'s charts and pins one to a dashboard of its source', async () => {
+  it('draws the answer\'s charts and saves one, then stops keeping it', async () => {
     const calls = mockDromedary({
       'GET /charts/{chart}': { data: rendered() },
-      'GET /dashboards': page([dashboard()]),
-      'POST /dashboards/{dashboard}/charts': { data: dashboard({ charts: [chart()] }) }
+      'POST /charts/{chart}/save': { data: chart({ saved: true, saved_at: '2026-12-02T09:00:00Z' }) },
+      'DELETE /charts/{chart}/save': { data: chart() }
     })
 
     const wrapper = await mountIntegration(DromedaryAnswer, 'dromedary', { props: { answer: answer({ charts: [chart()] }) } })
     await settle()
 
     expect(callsTo(calls, 'GET', '/charts/{chart}')[0]?.path).toBe('/charts/chart-1')
-    expect(callsTo(calls, 'GET', '/dashboards')[0]?.query).toEqual({ source: 'shop' })
     expect(embed).toHaveBeenCalledTimes(1)
 
-    await chooseOption(wrapper, 'dromedary-pin-dashboard', 'dashboard-1')
-    await wrapper.find('[data-testid="dromedary-pin-submit"]').trigger('click')
+    const toggle = wrapper.find('[data-testid="dromedary-save-toggle"]')
+
+    expect(toggle.text()).toBe('Save')
+
+    await toggle.trigger('click')
     await settle()
 
-    const pin = callsTo(calls, 'POST', '/dashboards/{dashboard}/charts')[0]
+    expect(callsTo(calls, 'POST', '/charts/{chart}/save')[0]?.path).toBe('/charts/chart-1/save')
+    expect(wrapper.find('[data-testid="dromedary-save-toggle"]').text()).toBe('Saved')
 
-    expect(pin?.path).toBe('/dashboards/dashboard-1/charts')
-    expect(pin?.body).toEqual({ chart: 'chart-1' })
-    expect(wrapper.find('[data-testid="dromedary-pin-done"]').exists()).toBe(true)
+    await wrapper.find('[data-testid="dromedary-save-toggle"]').trigger('click')
+    await settle()
+
+    expect(callsTo(calls, 'DELETE', '/charts/{chart}/save')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="dromedary-save-toggle"]').text()).toBe('Save')
+  })
+
+  it('says so when a chart could not be saved', async () => {
+    mockDromedary({ 'GET /charts/{chart}': { data: rendered() }, 'POST /charts/{chart}/save': reply(403) })
+
+    const wrapper = await mountIntegration(DromedaryAnswer, 'dromedary', { props: { answer: answer({ charts: [chart()] }) } })
+    await settle()
+
+    await wrapper.find('[data-testid="dromedary-save-toggle"]').trigger('click')
+    await settle()
+
+    expect(wrapper.find('[data-testid="dromedary-save-failed"]').exists()).toBe(true)
   })
 })
 
@@ -223,5 +240,54 @@ describe('<DromedaryChart>', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="dromedary-chart-truncated"]').exists()).toBe(true)
+  })
+
+  it('offers no period for a chart whose query takes none', async () => {
+    mockDromedary({})
+
+    const wrapper = await mountIntegration(DromedaryChart, 'dromedary', { props: { chart: rendered() } })
+    await settle()
+
+    expect(wrapper.find('[data-testid="dromedary-chart-range"]').exists()).toBe(false)
+  })
+
+  it('asks for another period of a ranged chart, and for two dates once both are picked', async () => {
+    const calls = mockDromedary({ 'GET /charts/{chart}': { data: rendered({ range: 'last_30_days' }) } })
+
+    const wrapper = await mountIntegration(DromedaryChart, 'dromedary', { props: { chart: rendered({ range: 'last_30_days' }) } })
+    await settle()
+
+    expect(calls).toHaveLength(0)
+    expect(selectValue(wrapper, 'dromedary-chart-range')).toBe('last_30_days')
+    expect(selectValues(wrapper, 'dromedary-chart-range')).toEqual([...RANGES, 'custom'])
+
+    await chooseOption(wrapper, 'dromedary-chart-range', 'this_year')
+    await settle()
+
+    expect(callsTo(calls, 'GET', '/charts/{chart}')[0]?.query).toEqual({ range: 'this_year' })
+    expect(embed).toHaveBeenCalledTimes(2)
+
+    await chooseOption(wrapper, 'dromedary-chart-range', 'custom')
+    await wrapper.find('[data-testid="dromedary-chart-from"]').setValue('2026-01-01')
+    await settle()
+
+    expect(callsTo(calls, 'GET', '/charts/{chart}')).toHaveLength(1)
+
+    await wrapper.find('[data-testid="dromedary-chart-to"]').setValue('2026-01-31')
+    await settle()
+
+    expect(callsTo(calls, 'GET', '/charts/{chart}')[1]?.query).toEqual({ from: '2026-01-01', to: '2026-01-31' })
+  })
+
+  it('runs the query again when asked to', async () => {
+    const calls = mockDromedary({ 'GET /charts/{chart}': { data: rendered() } })
+
+    const wrapper = await mountIntegration(DromedaryChart, 'dromedary', { props: { chart: rendered() } })
+    await settle()
+
+    await wrapper.find('[data-testid="dromedary-chart-refresh"]').trigger('click')
+    await settle()
+
+    expect(callsTo(calls, 'GET', '/charts/{chart}')[0]?.query).toEqual({ fresh: 'true' })
   })
 })

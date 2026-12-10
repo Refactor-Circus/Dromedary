@@ -6,8 +6,8 @@ namespace RefactorCircus\Dromedary\Domains;
 
 use Illuminate\Support\ServiceProvider;
 use RefactorCircus\Dromedary\Domains\Analysis\AnalysisServiceProvider;
+use RefactorCircus\Dromedary\Domains\Chart\ChartServiceProvider;
 use RefactorCircus\Dromedary\Domains\Conversation\ConversationServiceProvider;
-use RefactorCircus\Dromedary\Domains\Dashboard\DashboardServiceProvider;
 use RefactorCircus\Dromedary\Domains\Knowledge\KnowledgeServiceProvider;
 use RefactorCircus\Dromedary\Domains\Source\SourceServiceProvider;
 
@@ -24,7 +24,7 @@ class DomainServiceProvider extends ServiceProvider
         KnowledgeServiceProvider::class,
         AnalysisServiceProvider::class,
         ConversationServiceProvider::class,
-        DashboardServiceProvider::class,
+        ChartServiceProvider::class,
     ];
 
     public function register(): void

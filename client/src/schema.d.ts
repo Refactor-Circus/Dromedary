@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the saved charts of the sources you may query, newest first */
+        get: operations["dromedary.charts.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/charts/{chart}": {
         parameters: {
             query?: never;
@@ -62,11 +79,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Show a chart with the rows its query returns now */
+        /** Show a chart with the rows its query returns now, for a period */
         get: operations["dromedary.charts.show"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a saved chart, or change the period it shows by default */
+        patch: operations["dromedary.charts.update"];
+        trace?: never;
+    };
+    "/charts/{chart}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a chart, so it outlives its conversation and can be placed on a dashboard */
+        post: operations["dromedary.charts.save"];
+        /** Stop keeping a chart */
+        delete: operations["dromedary.charts.unsave"];
         options?: never;
         head?: never;
         patch?: never;
@@ -101,79 +137,8 @@ export interface paths {
         get: operations["dromedary.conversations.show"];
         put?: never;
         post?: never;
-        /** Delete a conversation. Charts pinned to a dashboard are kept */
+        /** Delete a conversation. Saved charts are kept */
         delete: operations["dromedary.conversations.destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/dashboards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List dashboards by name */
-        get: operations["dromedary.dashboards.index"];
-        put?: never;
-        /** Create a dashboard for one source */
-        post: operations["dromedary.dashboards.store"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/dashboards/{dashboard}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Show a dashboard with its pinned charts, in order */
-        get: operations["dromedary.dashboards.show"];
-        put?: never;
-        post?: never;
-        /** Delete a dashboard. Its charts stay with their answers */
-        delete: operations["dromedary.dashboards.destroy"];
-        options?: never;
-        head?: never;
-        /** Rename a dashboard */
-        patch: operations["dromedary.dashboards.update"];
-        trace?: never;
-    };
-    "/dashboards/{dashboard}/charts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pin a chart to a dashboard of the same source */
-        post: operations["dromedary.dashboards.pin"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/dashboards/{dashboard}/charts/{chart}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Take a chart off a dashboard */
-        delete: operations["dromedary.dashboards.unpin"];
         options?: never;
         head?: never;
         patch?: never;
@@ -351,7 +316,23 @@ export interface components {
             /** @description A Vega-Lite spec without data; its fields name the columns of the data. */
             spec: Record<string, unknown>;
             query: string;
+            /**
+             * @description The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.
+             * @enum {string|null}
+             */
+            range: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time" | null;
+            /** @description Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source. */
+            saved: boolean;
+            saved_at: string | null;
             created_at: string;
+            /** @description The period the rows are for. Null for a chart without a time range. Only when the chart is shown. */
+            window?: {
+                /** @description The named range, or null for two picked dates. */
+                range: string | null;
+                from: string;
+                /** @description Exclusive. */
+                to: string;
+            } | null;
             /** @description The rows the query returns now. Only when the chart is shown. */
             result?: {
                 columns: string[];
@@ -405,7 +386,23 @@ export interface components {
                     /** @description A Vega-Lite spec without data; its fields name the columns of the data. */
                     spec: Record<string, unknown>;
                     query: string;
+                    /**
+                     * @description The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.
+                     * @enum {string|null}
+                     */
+                    range: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time" | null;
+                    /** @description Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source. */
+                    saved: boolean;
+                    saved_at: string | null;
                     created_at: string;
+                    /** @description The period the rows are for. Null for a chart without a time range. Only when the chart is shown. */
+                    window?: {
+                        /** @description The named range, or null for two picked dates. */
+                        range: string | null;
+                        from: string;
+                        /** @description Exclusive. */
+                        to: string;
+                    } | null;
                     /** @description The rows the query returns now. Only when the chart is shown. */
                     result?: {
                         columns: string[];
@@ -415,33 +412,6 @@ export interface components {
                     /** @description Why the query could not run. Only when the chart is shown. */
                     error?: string | null;
                 }[];
-            }[];
-        };
-        /** DashboardResource */
-        DashboardResource: {
-            id: string;
-            source: string;
-            name: string;
-            updated_at: string;
-            /** @description When dashboards are listed. */
-            charts_count?: number;
-            /** @description In order. When one dashboard is shown. */
-            charts?: {
-                id: string;
-                source: string;
-                title: string;
-                /** @description A Vega-Lite spec without data; its fields name the columns of the data. */
-                spec: Record<string, unknown>;
-                query: string;
-                created_at: string;
-                /** @description The rows the query returns now. Only when the chart is shown. */
-                result?: {
-                    columns: string[];
-                    rows: Record<string, unknown>[];
-                    truncated: boolean;
-                };
-                /** @description Why the query could not run. Only when the chart is shown. */
-                error?: string | null;
             }[];
         };
         /** DefinitionResource */
@@ -492,7 +462,23 @@ export interface components {
                 /** @description A Vega-Lite spec without data; its fields name the columns of the data. */
                 spec: Record<string, unknown>;
                 query: string;
+                /**
+                 * @description The period the chart shows by default. Null when its query takes no time range, so it always shows the same rows.
+                 * @enum {string|null}
+                 */
+                range: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time" | null;
+                /** @description Whether the chart is kept: listed with the saved charts and seen by everyone who may query its source. */
+                saved: boolean;
+                saved_at: string | null;
                 created_at: string;
+                /** @description The period the rows are for. Null for a chart without a time range. Only when the chart is shown. */
+                window?: {
+                    /** @description The named range, or null for two picked dates. */
+                    range: string | null;
+                    from: string;
+                    /** @description Exclusive. */
+                    to: string;
+                } | null;
                 /** @description The rows the query returns now. Only when the chart is shown. */
                 result?: {
                     columns: string[];
@@ -502,11 +488,6 @@ export interface components {
                 /** @description Why the query could not run. Only when the chart is shown. */
                 error?: string | null;
             }[];
-        };
-        /** PinChartRequest */
-        PinChartRequest: {
-            /** Format: uuid */
-            chart: string;
         };
         /** SourceResource */
         SourceResource: {
@@ -544,11 +525,6 @@ export interface components {
             /** Format: uuid */
             conversation?: string | null;
         };
-        /** StoreDashboardRequest */
-        StoreDashboardRequest: {
-            source: string;
-            name: string;
-        };
         /** StoreDefinitionRequest */
         StoreDefinitionRequest: {
             term: string;
@@ -573,9 +549,11 @@ export interface components {
             note: string;
             updated_at: string;
         };
-        /** UpdateDashboardRequest */
-        UpdateDashboardRequest: {
-            name: string;
+        /** UpdateChartRequest */
+        UpdateChartRequest: {
+            title?: string;
+            /** @enum {string} */
+            range?: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time";
         };
         /** UpdateDefinitionRequest */
         UpdateDefinitionRequest: {
@@ -731,7 +709,126 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "dromedary.charts.index": {
+        parameters: {
+            query?: {
+                source?: string | null;
+                per_page?: number | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ChartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChartResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "dromedary.charts.show": {
+        parameters: {
+            query?: {
+                range?: "today" | "yesterday" | "last_7_days" | "last_30_days" | "last_90_days" | "last_12_months" | "this_month" | "last_month" | "this_year" | "all_time" | null;
+                from?: string | null;
+                to?: string | null;
+                fresh?: boolean;
+            };
+            header?: never;
+            path: {
+                chart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ChartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChartResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "dromedary.charts.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateChartRequest"];
+            };
+        };
+        responses: {
+            /** @description `ChartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChartResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "dromedary.charts.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ChartResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ChartResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "dromedary.charts.unsave": {
         parameters: {
             query?: never;
             header?: never;
@@ -888,221 +985,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": 204;
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "dromedary.dashboards.index": {
-        parameters: {
-            query?: {
-                source?: string | null;
-                per_page?: number | null;
-                cursor?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Paginated set of `DashboardResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["DashboardResource"][];
-                        links: {
-                            first: string | null;
-                            last: string | null;
-                            prev: string | null;
-                            next: string | null;
-                        };
-                        meta: {
-                            /** @description Base path for paginator generated URLs. */
-                            path: string | null;
-                            /** @description Number of items shown per page. */
-                            per_page: number;
-                            /** @description The "cursor" that points to the next set of items. */
-                            next_cursor: string | null;
-                            /** @description The "cursor" that points to the previous set of items. */
-                            prev_cursor: string | null;
-                        };
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "dromedary.dashboards.store": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StoreDashboardRequest"];
-            };
-        };
-        responses: {
-            /** @description `DashboardResource` */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["DashboardResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "dromedary.dashboards.show": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dashboard: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `DashboardResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["DashboardResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "dromedary.dashboards.destroy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dashboard: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": 204;
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "dromedary.dashboards.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dashboard: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateDashboardRequest"];
-            };
-        };
-        responses: {
-            /** @description `DashboardResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["DashboardResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "dromedary.dashboards.pin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dashboard: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PinChartRequest"];
-            };
-        };
-        responses: {
-            /** @description `DashboardResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["DashboardResource"];
-                    };
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "dromedary.dashboards.unpin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dashboard: string;
-                chart: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `DashboardResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: components["schemas"]["DashboardResource"];
-                    };
                 };
             };
             401: components["responses"]["AuthenticationException"];
