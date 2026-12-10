@@ -1,8 +1,16 @@
 # Release Notes
 
-## [Unreleased](https://github.com/refactor-circus/dromedary/compare/v0.1.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.0...HEAD)
 
-## v0.1.0 - unreleased
+### Changed
+
+- Require `laravel/mcp` `^1.3`, up from its earlier minimum: past both fixed advisories (the OAuth redirect, fixed in 1.0.1, and the client redirect SSRF, fixed in 1.2.1).
+
+### Fixed
+
+- Composer could not install any `laravel/mcp` release: Packagist lists `PKSA-88pq-9bwm-q4nh` with a version range that matches every release. `composer.json` now ignores that ID; the issue it describes was fixed in `laravel/mcp` 1.1.0 and 0.9.7.
+
+## [v0.1.0](https://github.com/Refactor-Circus/Dromedary/commits/v0.1.0) - 2026-12-10
 
 Initial pre-release.
 
