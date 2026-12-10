@@ -1,0 +1,13 @@
+{
+  "key": "dromedary",
+  "shared_api": "2.0",
+  "root": "../../atrium",
+  "inputs": [
+    "src",
+    "../client/src",
+    "package.json",
+    "vite.config.ts",
+    "pnpm-lock.yaml"
+  ],
+  "hash": "a7bd06a2d8b5d233f0f4c10a3ae3ed44afb4e52de9e9bfa2144d5bd68aa9f5fb"
+}

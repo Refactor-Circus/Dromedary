@@ -1,7 +1,10 @@
 ---
 name: dromedary-development
 description: >
-  Configure and apply the Dromedary package in Laravel applications.
+  Ask questions about configured databases in plain English with refactor-circus/dromedary, a JSON API plus MCP tools on
+  Cortex: sources and read-only execution, Dromedary::ask() and Dromedary::fake(), the analyst agent and its prompt,
+  definitions, verified queries and table notes, Vega-Lite charts and dashboards, the OpenAPI document and the
+  @refactor-circus/dromedary-client TypeScript client, authorization abilities, and the dromedary:schema / dromedary:prune commands.
 license: MIT
 metadata:
   author: Jay Fletcher
@@ -9,33 +12,58 @@ metadata:
 
 # Dromedary
 
-Use this skill when a Laravel application needs to integrate the Dromedary package.
+Use this skill when a Laravel application uses `refactor-circus/dromedary`, the chat-with-your-data analyst of the Refactor Circus package suite. Dromedary is a JSON API plus MCP tools with no Blade screens; Atrium v2 is the optional UI, and Dromedary ships its Atrium front-end module (JS only, prebuilt in `dist/atrium/`, declared in `composer.json` `extra.atrium`).
 
-## Primary Goal
+## Sources
 
-- apply the `refactor-circus/dromedary` package's public API in the smallest correct way
+- A source is an entry of `dromedary.sources`: `key => ['driver', 'connection', 'label', 'only', 'except', 'hidden_columns', 'share_rows', 'notes']`. Empty by default. Nothing in the API or MCP can add one.
+- `driver` is `database` (default) or `elasticsearch`. Elasticsearch sources need `refactor-circus/stretch`, name a Stretch connection, must list their indices under `only`, are queried with ES|QL, and want an API key with only `read` and `view_index_metadata`.
+- Database drivers: `mysql`, `mariadb`, `pgsql`, `sqlite`. Give the connection a database user that can only `SELECT`: this is required, the guard and the read-only transaction are the second and third locks.
+- `hidden_columns` are `table.column` (database) or full field paths and patterns (elasticsearch). `share_rows: false` keeps rows from the model provider (aggregates only).
+- `php artisan dromedary:schema {source} --refresh` shows what a source offers.
 
-## Workflow
+## Ask
 
-### 1. Inspect the Laravel app context
+```php
+use RefactorCircus\Dromedary\Facades\Dromedary;
 
-- confirm the app is a Laravel project
-- inspect the target code paths where the package should be applied
+$answer = Dromedary::ask('shop', 'Which product line grew fastest last quarter?', $user);
+```
 
-### 2. Apply the package's public API
+- Answers at once with a pending answer (`MessageModel`, `status` pending). One queued job settles it as `answered`, `failed` or `cancelled`. A queue worker must run; `dromedary.queue.sync` runs it inline.
+- JSON: `POST api/dromedary/conversations` (`source`, `question`, optional `conversation`) answers 202; poll `GET api/dromedary/answers/{answer}`.
+- MCP: `ask-question-tool`, then `show-answer-tool` until settled.
+- Steps (`tool`, `input`, `row_count`, `duration_ms`, `error`) are on the answer. Rows are never stored on a step.
 
-Document how to integrate Dromedary here, replacing this placeholder with the integration steps for your package.
+## Never bypass the runner
 
-## Rules, References, and Templates
+`RefactorCircus\Dromedary\Domains\Source\Services\QueryRunner` is the only path a query takes to a source: the engine's guard, a read-only run under the timeout, the row cap, hidden columns dropped. Do not query a source's connection directly from new code; add a tool or service that calls `QueryRunner::run($source, $query)`.
 
-Read before executing:
+## The analyst
 
-- no additional resource files for this skill
+- `AnalystAgent` is a Cortex concrete agent registered as `dromedary-analyst`. Its prompt is overridden in Cortex; its tools are `#[LockedTools]`.
+- Limits are under `dromedary.limits` (`max_steps`, `deadline_seconds`, `model_rows`, `model_bytes`, `timeout_ms`, `max_rows`, `asks_per_minute`, `knowledge_bytes`).
 
-## Examples
+## Knowledge, charts, dashboards
 
-- describe a representative integration scenario for Dromedary
+- Definitions, verified queries and table notes per source; a saved query must pass its source's guard. `POST answers/{answer}/verify` turns an answer into a verified query.
+- Bind `Domains\Knowledge\Contracts\Retriever` to rank knowledge another way.
+- Charts are Vega-Lite specs (mark and encoding only, no data of their own) with the query behind them. `GET charts/{chart}` re-runs the query. Dashboards hold pinned charts of one source.
 
-## Anti-patterns
+## Authorization
 
-- do not document package internals here; keep the skill focused on adoption in Laravel apps
+Abilities: `dromedary.sources.query`, `dromedary.conversations.view-any`, `dromedary.knowledge.view`, `dromedary.knowledge.manage`, `dromedary.dashboards.view`, `dromedary.dashboards.manage`. Deny one source with the Gate ability `dromedary.sources.query:{key}`. Policies are swapped in `dromedary.policies`.
+
+## Testing
+
+```php
+$analyst = Dromedary::fake('42 orders.');
+Dromedary::ask('shop', 'How many orders?', $user);
+$analyst->assertAsked();
+```
+
+Script tool calls with the AI SDK: `AnalystAgent::fake([new ToolCall('1', 'run-query', ['query' => 'SELECT 1']), 'Done.'])`.
+
+## After changing the API
+
+Run `composer client:generate` and commit `openapi.json` and `client/`. After changing `atrium/`, run `pnpm build` there and commit `dist/atrium/`.

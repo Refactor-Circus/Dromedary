@@ -1,67 +1,251 @@
-<div align="center">
-    <h1>Dromedary</h1>
-</div>
+# Dromedary
 
-<p align="center">
-    <a href="https://packagist.org/packages/refactor-circus/dromedary"><img src="https://img.shields.io/packagist/v/refactor-circus/dromedary.svg?style=flat-square" alt="Packagist"></a>
-    <a href="https://packagist.org/packages/refactor-circus/dromedary"><img src="https://img.shields.io/packagist/php-v/refactor-circus/dromedary.svg?style=flat-square" alt="PHP from Packagist"></a>
-    <a href="https://packagist.org/packages/refactor-circus/dromedary"><img src="https://badge.laravel.cloud/badge/refactor-circus/dromedary?style=flat" alt="Laravel versions"></a>
-    <a href="https://github.com/refactor-circus/dromedary/actions"><img alt="GitHub Workflow Status (main)" src="https://img.shields.io/github/actions/workflow/status/refactor-circus/dromedary/tests.yml?branch=main&label=Tests&style=flat-square"></a>
-    <a href="https://packagist.org/packages/refactor-circus/dromedary"><img src="https://img.shields.io/packagist/dt/refactor-circus/dromedary.svg?style=flat-square" alt="Total Downloads"></a>
-</p>
+Chat with your data, for Laravel. A signed-in user asks a question in plain English about a database or a set of Elasticsearch indices you have allowed, and an analyst agent explores the schema, runs read-only queries (SQL, or ES|QL on Elasticsearch), reads the result or the error, tries again, and answers with a written analysis and a chart. It is modelled on [camelAI](https://camelai.com): the loop is the product, not one-shot text-to-SQL.
 
-Chat-with-your-data analyst for the Refactor Circus suite
+Dromedary is a JSON API and an [MCP](https://laravel.com/docs/mcp) server mirroring the same operations, with no Blade screens. It stands on two packages of the Refactor Circus suite:
+
+- [Keystone](https://github.com/Refactor-Circus/Keystone): the shared runtime.
+- [Cortex](https://github.com/Refactor-Circus/Cortex): the analyst is a Cortex concrete agent, so its prompt is versioned and editable without a deploy.
+
+The API is described by a committed [OpenAPI document](#openapi-and-typescript-client) and a typed TypeScript client. [Atrium v2](#a-ui-with-atrium-v2) is the optional UI, and Dromedary ships its Atrium front-end module.
+
+> **Status: 0.1, unreleased.** Built and tested against SQLite. The MySQL, MariaDB and PostgreSQL dialects are covered by tests of the statements they issue, not by a live server: try them against a replica before trusting them. Elasticsearch sources are tested against a fake client, not a cluster: try them against yours with a read-only API key. No model provider has been called from the test suite; every analysis there is scripted.
 
 ## Installation
 
-You can install the package via Composer:
-
 ```bash
 composer require refactor-circus/dromedary
-```
-
-You may publish all of the package's resources at once:
-
-```bash
-php artisan vendor:publish --tag="dromedary"
-```
-
-Or, you may publish each resource individually:
-
-### Publishing the Configuration File
-
-```bash
-php artisan vendor:publish --tag="dromedary-config"
-```
-
-### Publishing and Running the Migrations
-
-```bash
 php artisan vendor:publish --tag="dromedary-migrations"
+php artisan vendor:publish --tag="dromedary-config"
 php artisan migrate
 ```
 
-## Usage
+Cortex's migrations must be run too, and the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`. The JSON API and the web MCP route authenticate with [Laravel Passport](https://laravel.com/docs/passport) by default (`auth:api`), as the rest of the suite does.
 
-<!-- Add a basic usage example here. -->
+Each answer is one queued job, so a queue worker must be running (`dromedary.queue` picks the connection and queue).
 
-## Changelog
+## Read-only: give the connection a SELECT-only user
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+**This is required, not optional, for any source holding data that matters.** Dromedary sends queries a language model wrote to your database. (Elasticsearch sources have their own three locks, [below](#elasticsearch-sources).) It protects you three times, and the first is yours to set up:
 
-## Contributing
+1. **The database user.** Give each source's connection a user that can only `SELECT`, ideally on a replica. This is the lock that cannot be argued with.
+2. **A read-only transaction.** Every statement runs in a transaction opened read-only with a statement timeout (`limits.timeout_ms`), and is always rolled back. On SQLite, which has no read-only transactions or statement timeout, `PRAGMA query_only` is set instead.
+3. **The statement guard.** A statement is refused unless it is a single `SELECT` (or `WITH ... SELECT`) that names nothing the source hides. It also refuses locking clauses, functions that read files, wait or change settings, system catalogs, backslashes inside quotes and dollar-quoted strings.
 
-Thank you for considering contributing to Dromedary! Please review our [contributing guide](.github/CONTRIBUTING.md) to get started.
+The guard is a tokenizer, not a parser, and errs towards refusing. It can still be wrong, which is why it is the third lock and not the first. Read-only also does not mean cheap: a `SELECT` can be expensive. The timeout and the row cap (`limits.max_rows`) bound it; a replica keeps it off your primary.
 
-## Security Vulnerabilities
+## Sources
 
-Please review [our security policy](.github/SECURITY.md) on how to report security vulnerabilities.
+A source is a Laravel database connection, or a set of Elasticsearch indices, that you list in `dromedary.sources`. It is empty by default, so a fresh install can query nothing. Dromedary stores no credentials, and nothing in its API or MCP tools can add a source.
 
-## Credits
+```php
+'sources' => [
+    'shop' => [
+        'connection' => 'shop_readonly',     // a connection in config/database.php
+        'label' => 'Shop',
+        'only' => [],                          // only these tables, or
+        'except' => ['password_resets'],       // every table but these
+        'hidden_columns' => ['customers.email'],
+        'share_rows' => true,
+        'notes' => 'Order totals are in cents.',
+    ],
+],
+```
 
-- [Jay Fletcher](https://github.com/refactor-circus)
-- [All Contributors](../../contributors)
+- The connection's driver must be `mysql`, `mariadb`, `pgsql` or `sqlite`. Any other is refused when the source is first used.
+- `hidden_columns` are never described to the model, and a query that names one (with its table) is refused, as is `SELECT *` on a table that has one. A result column of that name is dropped as well. The guard cannot see through every construct (a whole-row reference in PostgreSQL, for one), so **the reliable way to hide a column is not to grant `SELECT` on it**, or to point the source at a view.
+- `share_rows` decides whether sample rows and query results are sent to the model provider. With `false`, the model sees column names and types, and values only from queries that select nothing but aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`). The person asking always sees the rows.
+- Dromedary's own tables are never offered, whatever a source lists.
+
+`php artisan dromedary:schema shop` prints what a source offers; `--refresh` reads it again (the schema is cached for ten minutes).
+
+### Elasticsearch sources
+
+Set `driver` to `elasticsearch` and the source is read with [ES|QL](https://www.elastic.co/docs/reference/query-languages/esql) through [Stretch](https://github.com/Refactor-Circus/Stretch), which is optional and installed separately: `composer require refactor-circus/stretch`. ES|QL returns rows and columns, so answers, charts, dashboards and verified queries work as they do for a database, and it has no command that writes.
+
+```php
+'catalog' => [
+    'driver' => 'elasticsearch',
+    'connection' => 'readonly',              // a connection in config/stretch.php
+    'label' => 'Catalog',
+    'only' => ['products', 'orders-*'],      // required
+    'hidden_columns' => ['customer.email', 'internal.*'],
+    'field_security' => false,               // true when the API key cannot read the hidden fields
+    'share_rows' => true,
+],
+```
+
+- `only` is required. Each entry is an index, an alias, a data stream or a pattern, and is one table to the analyst; its columns are its mapped fields. A query may read an entry as it is written, or a single index that a listed pattern covers (`orders-2026` under `orders-*`), and nothing else. `except` takes names a pattern would otherwise cover.
+- `hidden_columns` are field names with their full path, or patterns, and apply to every index of the source. Hiding `customer.email` hides `customer.email.keyword` too.
+- The three locks, the first of them yours:
+  1. **The API key.** Give the Stretch connection a key with only the `read` and `view_index_metadata` privileges on these indices. To hide a field reliably, use field-level security on that key.
+  2. **A narrow client.** The engine can reach two calls, `_field_caps` and `_query`. Stretch's own client, which can write, is held by one class and handed to nothing.
+  3. **The ES|QL guard.** A query must start with `FROM` and the listed indices, and may use `WHERE`, `EVAL`, `STATS`, `INLINE STATS`, `SORT`, `LIMIT`, `KEEP`, `DROP`, `RENAME`, `DISSECT`, `GROK`, `MV_EXPAND`, `SAMPLE`, `CHANGE_POINT` and `LOOKUP JOIN` (onto a listed index). Everything else is refused, which covers remote clusters, subqueries, `ENRICH`, and the commands that call an inference endpoint (`COMPLETION`, `RERANK`). A query that names a hidden field is refused. `QSTR` and `KQL` search every field, so on a source that hides fields they are refused too, unless `field_security` is `true`: set it when the API key's field-level security already keeps the hidden fields from being read, and the two functions are allowed.
+- The row cap is a `LIMIT` appended to every query, and the timeout cancels the query on the cluster. Elasticsearch itself returns at most 10,000 rows by default, whatever `limits.max_rows` says.
+- **Ranked search.** On an Elasticsearch source the analyst gets a fifth tool, `search-text`: the rows of one table that best match some words, best first, each with its `_score`. It builds an ES|QL query (`FROM table METADATA _score | WHERE MATCH(...) | SORT _score DESC`) and sends it through the same guard, row cap and hidden-field filter as every other read. It searches the table's text fields unless told which. Scoring in ES|QL needs Elasticsearch 8.18 or 9.0 and later.
+- **Fields with several values.** A cell holds one value, so a field with several comes back as a JSON list. The analyst is told which columns those are and to give each value its own row with `MV_EXPAND`, and a chart over such a column is refused with that advice.
+- **Nested fields.** ES|QL returns nothing for a `nested` field or anything under it, so they are not offered as columns. They are listed as `unqueryable` on the table, and the analyst is told to say so when a question needs one. To make such data askable, index it flat as well (an `object` field, or a separate index).
+
+**Data leaves your application.** With `share_rows` on, sample rows and the first rows of each result go to the model provider configured in the AI SDK.
+
+## Asking
+
+```php
+use RefactorCircus\Dromedary\Facades\Dromedary;
+
+$answer = Dromedary::ask('shop', 'Which product line grew fastest last quarter?');   // as the signed-in user
+$answer = Dromedary::ask('shop', 'And the slowest?', $user, $answer->conversation->uuid);
+```
+
+`ask()` answers at once with the pending answer (a `MessageModel`). The analysis runs on the queue and settles the answer as `answered`, `failed` or `cancelled`. Each tool call is stored as a step of the answer (the query, the row count, the duration, the error; never the rows), so every surface can show how the answer was reached.
+
+Limits, all under `dromedary.limits`:
+
+| Key | Default | What it bounds |
+| --- | --- | --- |
+| `timeout_ms` | 15000 | Each statement |
+| `max_rows` | 5000 | Rows read from a statement (charts, dashboards) |
+| `model_rows` | 50 | Rows of a result handed to the model |
+| `model_bytes` | 16384 | Bytes of a result handed to the model |
+| `max_steps` | 15 | Tool calls of one answer |
+| `deadline_seconds` | 180 | How long one answer may run |
+| `asks_per_minute` | 10 | Questions per person, on the API and on MCP |
+| `knowledge_bytes` | 8192 | Knowledge added to the analyst's instructions |
+
+An answer that uses all its steps or runs past its deadline fails with that reason. A failed analysis is never retried by the queue: a retry would spend the provider's tokens on the same question.
+
+## The analyst and its prompt
+
+The analyst is `RefactorCircus\Dromedary\Domains\Analysis\Agents\AnalystAgent`, registered with Cortex as `dromedary-analyst`. Publish a prompt override in Cortex and the next answer runs with it; remove it and the code prompt is back. What a run knows (the query language and its rules, the source's notes, the knowledge picked for the question) is appended to whichever prompt is in force.
+
+Its tools are `list-tables`, `describe-table`, `run-query` and `render-chart`, plus `search-text` on an Elasticsearch source, and they are locked (`#[LockedTools]`): a Cortex toolset override cannot hand the analyst a tool that writes. Each tool is built for one run, so a call can only reach that run's source. A refused or failed statement goes back to the model as text, so it can correct itself.
+
+Set `dromedary.cortex.enabled` to `false` to keep the analyst out of Cortex; it then runs with the prompt it declares.
+
+## Knowledge
+
+What makes answers right for your business, per source:
+
+- **Definitions**: a term, what it means here, and optionally the query fragment that implements it ("Active customer").
+- **Verified queries**: a question with the query known to answer it. Marking an answer correct (`dromedary.answers.verify`) saves its question and its last successful query as one.
+- **Table notes**: free text about a table: what it holds, what misleads, how it joins. One per table.
+
+A saved query must pass the guard of its source, in that source's language (SQL, or ES|QL). For each question, every definition and note of the source is given to the analyst while they fit `limits.knowledge_bytes`, then the verified queries that share the most words with the question. To rank them another way (embeddings, say), bind your own `RefactorCircus\Dromedary\Domains\Knowledge\Contracts\Retriever`.
+
+## Charts and dashboards
+
+A chart is a [Vega-Lite](https://vega.github.io/vega-lite/) spec and the query that produces its data. The spec may hold a mark (`bar`, `line`, `area`, `point`, `arc`, `rect`, `text`) and an encoding, or layers of them, and nothing that carries data, loads, links or computes (`data`, `datasets`, `params`, `transform`, `href`, `url`): the arithmetic belongs in the SQL.
+
+Showing a chart (`dromedary.charts.show`) re-runs its query through the same guard and read-only path, cached for `dromedary.dashboards.ttl` seconds. A chart whose query no longer runs answers with its spec and the reason. A dashboard belongs to one source and holds pinned charts of that source, in order; a pinned chart outlives the conversation it came from.
+
+## API
+
+Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `dromedary.*`. Each has an MCP tool that answers with the same payload.
+
+| Method | URI | Route | Tool |
+| --- | --- | --- | --- |
+| GET | `sources` | `dromedary.sources.index` | `list-sources-tool` |
+| GET | `sources/{source}` | `dromedary.sources.show` | `show-source-tool` |
+| GET | `conversations` | `dromedary.conversations.index` | `list-conversations-tool` |
+| POST | `conversations` | `dromedary.conversations.store` | `ask-question-tool` |
+| GET | `conversations/{conversation}` | `dromedary.conversations.show` | `show-conversation-tool` |
+| DELETE | `conversations/{conversation}` | `dromedary.conversations.destroy` | `delete-conversation-tool` |
+| GET | `answers/{answer}` | `dromedary.answers.show` | `show-answer-tool` |
+| POST | `answers/{answer}/cancel` | `dromedary.answers.cancel` | `cancel-answer-tool` |
+| POST | `answers/{answer}/verify` | `dromedary.answers.verify` | `verify-answer-tool` |
+| GET | `sources/{source}/definitions` | `dromedary.definitions.index` | `list-definitions-tool` |
+| POST | `sources/{source}/definitions` | `dromedary.definitions.store` | `create-definition-tool` |
+| GET | `definitions/{definition}` | `dromedary.definitions.show` | `show-definition-tool` |
+| PATCH | `definitions/{definition}` | `dromedary.definitions.update` | `update-definition-tool` |
+| DELETE | `definitions/{definition}` | `dromedary.definitions.destroy` | `delete-definition-tool` |
+| GET | `sources/{source}/verified-queries` | `dromedary.verified-queries.index` | `list-verified-queries-tool` |
+| POST | `sources/{source}/verified-queries` | `dromedary.verified-queries.store` | `create-verified-query-tool` |
+| GET | `verified-queries/{verifiedQuery}` | `dromedary.verified-queries.show` | `show-verified-query-tool` |
+| PATCH | `verified-queries/{verifiedQuery}` | `dromedary.verified-queries.update` | `update-verified-query-tool` |
+| DELETE | `verified-queries/{verifiedQuery}` | `dromedary.verified-queries.destroy` | `delete-verified-query-tool` |
+| GET | `sources/{source}/table-notes` | `dromedary.table-notes.index` | `list-table-notes-tool` |
+| POST | `sources/{source}/table-notes` | `dromedary.table-notes.store` | `create-table-note-tool` |
+| PATCH | `table-notes/{tableNote}` | `dromedary.table-notes.update` | `update-table-note-tool` |
+| DELETE | `table-notes/{tableNote}` | `dromedary.table-notes.destroy` | `delete-table-note-tool` |
+| GET | `charts/{chart}` | `dromedary.charts.show` | `show-chart-tool` |
+| GET | `dashboards` | `dromedary.dashboards.index` | `list-dashboards-tool` |
+| POST | `dashboards` | `dromedary.dashboards.store` | `create-dashboard-tool` |
+| GET | `dashboards/{dashboard}` | `dromedary.dashboards.show` | `show-dashboard-tool` |
+| PATCH | `dashboards/{dashboard}` | `dromedary.dashboards.update` | `update-dashboard-tool` |
+| DELETE | `dashboards/{dashboard}` | `dromedary.dashboards.destroy` | `delete-dashboard-tool` |
+| POST | `dashboards/{dashboard}/charts` | `dromedary.dashboards.pin` | `pin-chart-tool` |
+| DELETE | `dashboards/{dashboard}/charts/{chart}` | `dromedary.dashboards.unpin` | `unpin-chart-tool` |
+
+`POST conversations` takes `source`, `question` and an optional `conversation` to continue, and answers `202` with the pending answer. Poll `GET answers/{answer}` until `status` is `answered`, `failed` or `cancelled`. Records are addressed by uuid, sources by their config key. Lists are cursor paginated: pass `meta.next_cursor` back as `cursor`.
+
+The MCP server is served over HTTP at `mcp/dromedary` (on by default, behind `auth:api`) and over stdio as `php artisan mcp:start dromedary` while `APP_ENV` is `local`. With Cortex installed its tools are offered to Cortex agents, so another agent can ask Dromedary a question with `ask-question-tool` and read the answer with `show-answer-tool`.
+
+## Authorization
+
+With `dromedary.authorization.enabled` on (the default), the API and the tools act as the signed-in user and check the policies in `dromedary.policies`. They ask these abilities of the role store (Guardian), or of the Gate without one:
+
+| Ability | Lets a person | Granted to |
+| --- | --- | --- |
+| `dromedary.sources.query` | Ask questions about the configured sources | admin, member |
+| `dromedary.conversations.view-any` | Read and delete other people's conversations | admin |
+| `dromedary.knowledge.view` | Read definitions, verified queries and table notes | admin, member |
+| `dromedary.knowledge.manage` | Change knowledge, and mark answers correct | admin |
+| `dromedary.dashboards.view` | View dashboards and their charts | admin, member |
+| `dromedary.dashboards.manage` | Change dashboards and pin charts | admin |
+
+People read and delete their own conversations. A chart is seen by whoever may see its answer, and by anyone who may view dashboards once it is pinned. To deny one source to someone who holds `dromedary.sources.query`, define the Gate ability `dromedary.sources.query:{key}`; it is asked when it exists. Rename an ability in `dromedary.abilities`, swap a policy in `dromedary.policies`.
+
+Asking, cancelling, verifying, and every knowledge and dashboard change are Keystone actions with event pairs, so [Keen](https://github.com/Refactor-Circus/Keen) records them when installed. The analyst's own steps are stored on the answer and are not audit entries.
+
+## OpenAPI and TypeScript client
+
+`openapi.json` at the repository root describes the JSON API, and `client/` is `@refactor-circus/dromedary-client`, generated from it:
+
+```ts
+import { createDromedaryClient, isSettled } from '@refactor-circus/dromedary-client'
+
+const dromedary = createDromedaryClient({ baseUrl: 'https://app.test/api/dromedary' })
+
+const { data } = await dromedary.POST('/conversations', { body: { source: 'shop', question: 'How many orders last week?' } })
+```
+
+After changing a route, a request rule, a Data `rules()` or a resource, run `composer client:generate` (needs Node) and commit the result. `composer test` fails, without Node, when the committed document is stale.
+
+## A UI with Atrium v2
+
+Dromedary's PHP ships no screens. Its Atrium module (JavaScript only, built from `atrium/` to `dist/atrium/` and declared in `composer.json` under `extra.atrium`) gives Atrium three navigation items:
+
+- **Ask**: the question box and your conversations. A conversation shows each answer as it is worked out, the steps behind it with their queries, its charts, and buttons to cancel it, mark it correct and pin a chart.
+- **Dashboards**: pinned charts, drawn over the rows their queries return now.
+- **Knowledge**: definitions, verified queries and table notes per source.
+
+Charts are drawn with Vega's expression interpreter and a loader that loads nothing, so a spec is never evaluated as JavaScript and can show only its own query's rows. To change the module: `cd atrium && pnpm install && pnpm typecheck && pnpm test && pnpm build`, then commit `atrium/` and `dist/atrium/` together.
+
+## Commands
+
+- `php artisan dromedary:schema {source} [--refresh]`: what a source offers the analyst.
+- `php artisan dromedary:prune`: delete conversations older than `dromedary.retention_days` (null, the default, keeps them forever). Pinned charts are kept. Schedule it.
+
+## Testing
+
+In your application's tests, answer every question with scripted text and run no agent:
+
+```php
+$analyst = Dromedary::fake('42 orders.');
+
+Dromedary::ask('shop', 'How many orders?', $user);
+
+$analyst->assertAsked(fn (string $question, string $source) => $source === 'shop');
+```
+
+To script the analyst's tool calls instead, fake the agent with the AI SDK: `AnalystAgent::fake([new ToolCall('1', 'run-query', ['query' => 'SELECT 1']), 'Done.'])`. Set `dromedary.queue.sync` to `true` to run the analysis inside the asking request.
+
+The package's own suite: `composer test` (PHPStan, Pint, 100% type coverage, Pest).
+
+## Not built yet
+
+An evaluation harness (question sets with known answers, run on every prompt version), embedding-backed retrieval, live streaming of an answer, token budgets, scheduled reports, and dashboards that span sources.
 
 ## License
 
-Dromedary is open-sourced software licensed under the [MIT license](LICENSE.md).
+The MIT License (MIT). See [LICENSE.md](LICENSE.md).

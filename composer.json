@@ -1,13 +1,17 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "refactor-circus/dromedary",
-    "description": "Chat-with-your-data analyst for the Refactor Circus suite",
+    "description": "Chat-with-your-data analyst for the Refactor Circus suite: a Cortex agent that answers plain-English questions about allowed databases and Elasticsearch indices with read-only queries, written analysis and charts, served as a JSON API and MCP tools.",
     "keywords": [
         "laravel",
         "refactor-circus",
-        "dromedary"
+        "dromedary",
+        "analytics",
+        "text-to-sql",
+        "ai",
+        "elasticsearch"
     ],
-    "homepage": "https://github.com/refactor-circus/dromedary",
+    "homepage": "https://github.com/Refactor-Circus/Dromedary",
     "license": "MIT",
     "authors": [
         {
@@ -18,17 +22,29 @@
     ],
     "require": {
         "php": "^8.5",
-        "illuminate/support": "^12.0||^13.0"
+        "laravel/ai": "^1.2",
+        "laravel/framework": "^13.35",
+        "laravel/mcp": "^1.0.1",
+        "laravel/passport": "^13.12",
+        "refactor-circus/cortex": "^2.1",
+        "refactor-circus/keystone": "^2.1"
     },
     "require-dev": {
-        "larastan/larastan": "^3.9",
-        "laravel/pint": "^1.29",
-        "laravel/pao": "^1.0",
-        "orchestra/testbench": "^10.0||^11.0",
-        "pestphp/pest": "^4.6||^5.0",
-        "pestphp/pest-plugin-laravel": "^4.1||^5.0",
-        "pestphp/pest-plugin-type-coverage": "^4.0||^5.0",
-        "phpstan/extension-installer": "^1.4"
+        "dedoc/scramble": "^0.13.55",
+        "larastan/larastan": "^3.13",
+        "laravel/pao": "^1.1.5",
+        "laravel/pint": "^1.32.1, !=1.32.2",
+        "orchestra/testbench": "^11.3",
+        "pestphp/pest": "^5.3.4",
+        "pestphp/pest-plugin-laravel": "^5.0.1",
+        "pestphp/pest-plugin-type-coverage": "^5.0.3",
+        "phpstan/extension-installer": "^1.4.3",
+        "refactor-circus/ringside": "dev-main",
+        "refactor-circus/standards": "dev-main",
+        "refactor-circus/stretch": "^1.1"
+    },
+    "suggest": {
+        "refactor-circus/stretch": "Needed for Elasticsearch sources (^1.1), which are queried with ES|QL."
     },
     "autoload": {
         "psr-4": {
@@ -80,8 +96,24 @@
             "@test:types",
             "@test:unit"
         ],
+        "client:generate": [
+            "@php vendor/bin/testbench scramble:export --path=openapi.json",
+            "npm --prefix client ci",
+            "npm --prefix client run generate",
+            "@php bin/client-stamp.php"
+        ],
         "clear": [
             "@php vendor/bin/testbench package:purge-skeleton --ansi"
+        ],
+        "local:install": [
+            "@php bin/composer-local.php",
+            "@putenv COMPOSER=composer.local.json",
+            "@composer install"
+        ],
+        "local:update": [
+            "@php bin/composer-local.php",
+            "@putenv COMPOSER=composer.local.json",
+            "@composer update"
         ]
     },
     "extra": {
@@ -92,15 +124,51 @@
             "aliases": {
                 "Dromedary": "RefactorCircus\\Dromedary\\Facades\\Dromedary"
             }
+        },
+        "atrium": {
+            "key": "dromedary",
+            "integration": "dist/atrium/integration.json",
+            "scripts": [
+                "dist/atrium/atrium.js"
+            ],
+            "styles": [
+                "dist/atrium/atrium.css"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
         }
     },
     "config": {
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "refactor-circus/ringside": true
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Keystone.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Cortex.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Ringside.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Standards.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Stretch.git"
+        }
+    ]
 }

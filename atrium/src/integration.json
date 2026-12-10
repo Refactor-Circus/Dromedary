@@ -1,0 +1,64 @@
+{
+  "$schema": "../node_modules/@refactor-circus/atrium/schema/integration.schema.json",
+  "version": 1,
+  "key": "dromedary",
+  "label": "Dromedary",
+  "features": [
+    "dromedary.atrium"
+  ],
+  "navigation": [
+    {
+      "label": "Ask",
+      "path": "/dromedary/conversations",
+      "icon": "i-lucide-message-circle-question",
+      "group": "Dromedary",
+      "sort": 60
+    },
+    {
+      "label": "Dashboards",
+      "path": "/dromedary/dashboards",
+      "icon": "i-lucide-layout-dashboard",
+      "group": "Dromedary",
+      "sort": 61
+    },
+    {
+      "label": "Knowledge",
+      "path": "/dromedary/knowledge",
+      "icon": "i-lucide-book-open",
+      "group": "Dromedary",
+      "sort": 62
+    }
+  ],
+  "screens": [
+    {
+      "key": "dromedary.conversations",
+      "kind": "list",
+      "path": "/dromedary/conversations"
+    },
+    {
+      "key": "dromedary.conversation",
+      "kind": "detail",
+      "path": "/dromedary/conversations/:conversation"
+    },
+    {
+      "key": "dromedary.sources",
+      "kind": "list",
+      "path": "/dromedary/knowledge"
+    },
+    {
+      "key": "dromedary.knowledge",
+      "kind": "detail",
+      "path": "/dromedary/knowledge/:source"
+    },
+    {
+      "key": "dromedary.dashboards",
+      "kind": "list",
+      "path": "/dromedary/dashboards"
+    },
+    {
+      "key": "dromedary.dashboard",
+      "kind": "detail",
+      "path": "/dromedary/dashboards/:dashboard"
+    }
+  ]
+}

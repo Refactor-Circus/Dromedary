@@ -1,8 +1,18 @@
 # Release Notes
 
-## [Unreleased](https://github.com/refactor-circus/dromedary/compare/v0.1.0...1.x)
+## [Unreleased](https://github.com/refactor-circus/dromedary/compare/v0.1.0...main)
 
-
-## [v0.1.0](https://github.com/refactor-circus/dromedary/compare/...v0.1.0) - 202x-xx-xx
+## v0.1.0 - unreleased
 
 Initial pre-release.
+
+- Sources from `dromedary.sources`: Laravel database connections on MySQL, MariaDB, PostgreSQL or SQLite, with table allow and deny lists, hidden columns and a `share_rows` switch.
+- Elasticsearch sources (`driver: elasticsearch`), read with ES|QL through the optional `refactor-circus/stretch`: listed indices as tables, hidden fields, an ES|QL guard that allows commands by name, a row cap and a server-side timeout. The analyst gets a `search-text` tool there, for rows ranked by relevance; multi-valued columns are reported with how to expand them; nested fields are listed as unqueryable.
+- Engines: each source driver is read through an `Engine`; `Engines::extend()` registers one of your own.
+- Read-only execution: a statement guard, then a read-only transaction with a statement timeout that is always rolled back, and a row cap.
+- The analyst, a Cortex concrete agent (`dromedary-analyst`) with four locked tools: `list-tables`, `describe-table`, `run-query`, `render-chart`.
+- Conversations, questions and answers, each answer with its stored steps; one queued job per answer, with a step limit, a deadline and cancellation.
+- Knowledge per source: definitions, verified queries and table notes, retrieved by keyword behind a `Retriever` contract.
+- Vega-Lite charts stored with their query, and dashboards of pinned charts that re-run it.
+- A JSON API of 31 operations with an MCP tool for each, `openapi.json`, `@refactor-circus/dromedary-client`, and an Atrium front-end module.
+- `Dromedary::ask()`, `Dromedary::sources()` and `Dromedary::fake()`; `dromedary:schema` and `dromedary:prune`.
