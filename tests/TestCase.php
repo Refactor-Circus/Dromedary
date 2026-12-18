@@ -6,6 +6,7 @@ namespace RefactorCircus\Dromedary\Tests;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\AiServiceProvider;
 use Laravel\Mcp\Server\McpServiceProvider;
@@ -50,6 +51,9 @@ abstract class TestCase extends Orchestra
     protected function setUp(): void
     {
         parent::setUp();
+
+        // No test reaches the network: an HTTP call without a fake fails.
+        Http::preventStrayRequests();
 
         Shop::migrate();
     }

@@ -46,8 +46,11 @@ class DromedaryServiceProvider extends PackageServiceProvider
         $this->registerNotFoundResponses();
         $this->registerMcpServer();
 
-        // Keen serves Dromedary's history route and tool; Dromedary decides who reads it.
+        // Dromedary serves its history route and tool through Keen, and decides who reads it.
         $this->registerHistoryRule();
+        $this->loadApiRoutesFrom(static function (): void {
+            Keen::historyRoutes('dromedary');
+        });
 
         RateLimiter::for(AskLimiter::NAME, fn (Request $request): Limit => Limit::perMinute($this->app->make(AskLimiter::class)->perMinute())
             ->by(AskLimiter::key($request->user())));
@@ -66,7 +69,7 @@ class DromedaryServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Who may read Dromedary's history, which Keen serves. Guests are
+     * Who may read Dromedary's history, which it serves through Keen. Guests are
      * refused. The whole history needs `dromedary.audit.view`; one record's
      * history needs `view` on it (`viewAny` on its class once it is gone).
      * With `dromedary.authorization.enabled` off every signed-in user may

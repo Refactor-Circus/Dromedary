@@ -7,6 +7,7 @@ namespace RefactorCircus\Dromedary\Mcp;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\ListChartsTool;
 use RefactorCircus\Dromedary\Domains\Chart\Mcp\Tools\SaveAnswerResultTool;
@@ -37,6 +38,7 @@ use RefactorCircus\Dromedary\Domains\Knowledge\Mcp\Tools\UpdateTableNoteTool;
 use RefactorCircus\Dromedary\Domains\Knowledge\Mcp\Tools\UpdateVerifiedQueryTool;
 use RefactorCircus\Dromedary\Domains\Source\Mcp\Tools\ListSourcesTool;
 use RefactorCircus\Dromedary\Domains\Source\Mcp\Tools\ShowSourceTool;
+use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Mcp\Server;
 
 #[Name('Dromedary')]
@@ -88,4 +90,16 @@ final class DromedaryServer extends Server
      * @var array<int, class-string<Tool>|Tool>
      */
     protected array $tools = self::TOOLS;
+
+    /**
+     * The declared tools plus Keen's `list-dromedary-history-tool` while
+     * Dromedary audits and `dromedary.keen.history.mcp` is on, decided again
+     * for every context, so building one twice adds it once.
+     */
+    public function createContext(): ServerContext
+    {
+        $this->tools = [...self::TOOLS, ...Keen::historyTools('dromedary')];
+
+        return parent::createContext();
+    }
 }
