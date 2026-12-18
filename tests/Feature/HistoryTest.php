@@ -11,24 +11,28 @@ use RefactorCircus\Dromedary\Mcp\DromedaryServer;
 use RefactorCircus\Keen\Facades\Keen;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 
-/**
- * The history tool Keen adds to Dromedary's server, as a fresh context
- * offers it, or null while it is not offered.
- */
-function dromedaryHistoryTool(): ?Tool
-{
-    $tool = (new DromedaryServer(new FakeTransporter))->createContext()->tools()
-        ->first(fn (mixed $tool): bool => $tool instanceof Tool && $tool->name() === 'list-dromedary-history-tool');
-
-    return $tool instanceof Tool ? $tool : null;
-}
-
 it('declares no history tool of its own, and gets Keen\'s while it audits', function (): void {
     $names = array_map(fn (string $tool): string => app($tool)->name(), DromedaryServer::TOOLS);
 
     expect($names)->not->toContain('list-dromedary-history-tool')
         ->and(dromedaryHistoryTool()?->name())->toBe('list-dromedary-history-tool')
         ->and(Keen::audits('dromedary'))->toBeTrue();
+});
+
+it('offers the history tool only while dromedary.keen.history.mcp is the boolean true', function (mixed $flag): void {
+    config()->set('dromedary.keen.history.mcp', $flag);
+
+    expect(dromedaryHistoryTool())->toBeNull();
+})->with([false, 'true', 1, null]);
+
+it('adds the history tool once however often the context is built', function (): void {
+    $server = new DromedaryServer(new FakeTransporter);
+    $server->createContext();
+
+    $found = $server->createContext()->tools()
+        ->filter(fn (mixed $tool): bool => $tool instanceof Tool && $tool->name() === 'list-dromedary-history-tool');
+
+    expect($found)->toHaveCount(1);
 });
 
 it('decides who reads its history, refusing a guest', function (): void {
@@ -90,6 +94,8 @@ it('is pulled by cortex, each tool under the package\'s name', function (): void
             ->and(strlen($name))->toBeLessThanOrEqual(64);
     }
 
+    // Cortex 4 reads the tools DromedaryServer::createContext() serves, so the
+    // history tool Dromedary opts in to reaches agents too.
     expect($tools->has('dromedary__list-dromedary-history-tool'))->toBeTrue()
         ->and($tools->tagsFor('dromedary__ask-question-tool'))->toBe(['dromedary']);
 });

@@ -274,22 +274,36 @@ return [
     | Dromedary keeps no history of its own. refactor-circus/keen, the suite's
     | audit log, is installed with it: Keen records what people do in
     | Dromedary (questions asked, answers cancelled or verified, knowledge
-    | changed, charts saved) and serves that history through the
-    | `GET /api/dromedary/history` route (dromedary.history.index, behind the
+    | changed, charts saved), and Dromedary serves that history through Keen
+    | on the `GET /api/dromedary/history` route (dromedary.history.index, behind the
     | JSON API's middleware above) and the `list-dromedary-history-tool` MCP
     | tool. The analyst's own bookkeeping (each step it records, each answer it
     | settles, each chart it stores) is not audited; the steps are kept on the
     | answer instead. Guests are refused; the whole history needs the
     | dromedary.audit.view ability, one record's history `view` on it.
     |
-    | enabled: On by default (DROMEDARY_AUDIT_ENABLED). Off, Keen records
-    |          nothing of Dromedary's, the history route answers 404 and the
-    |          history tool is not offered.
+    | enabled:             On by default (DROMEDARY_AUDIT_ENABLED). Off, Keen
+    |                      records nothing of Dromedary's, the history route
+    |                      answers 404 and the history tool is not offered.
+    | keen.history.routes: Whether Dromedary registers its history route. On
+    |                      by default (DROMEDARY_KEEN_HISTORY_ROUTES); only
+    |                      the boolean true serves it. Re-run `route:cache`
+    |                      after changing it.
+    | keen.history.mcp:    Whether the MCP server offers the history tool. On
+    |                      by default (DROMEDARY_KEEN_HISTORY_MCP); only the
+    |                      boolean true offers it.
     |
     */
 
     'audit' => [
         'enabled' => filter_var(env('DROMEDARY_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('DROMEDARY_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('DROMEDARY_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
     ],
 
     /*

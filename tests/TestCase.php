@@ -6,6 +6,7 @@ namespace RefactorCircus\Dromedary\Tests;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\AiServiceProvider;
 use Laravel\Mcp\Server\McpServiceProvider;
@@ -51,6 +52,9 @@ abstract class TestCase extends Orchestra
     {
         parent::setUp();
 
+        // No test reaches the network: an HTTP call without a fake fails.
+        Http::preventStrayRequests();
+
         Shop::migrate();
     }
 
@@ -88,6 +92,10 @@ abstract class TestCase extends Orchestra
 
     protected function defineEnvironment($app): void
     {
+        if (method_exists($this, 'usePublishScratchPaths')) {
+            $this->usePublishScratchPaths($app);
+        }
+
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('a', 32)));
         $app['config']->set('database.default', 'testing');
         $app['config']->set('cache.default', 'array');

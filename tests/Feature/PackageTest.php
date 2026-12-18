@@ -22,13 +22,17 @@ use RefactorCircus\Dromedary\DromedaryServiceProvider;
 use RefactorCircus\Dromedary\Facades\Dromedary;
 use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
 use RefactorCircus\Dromedary\Support\Tables;
+use RefactorCircus\Dromedary\Tests\Concerns\PublishesIntoScratchPaths;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Contracts\ModelLifecycleEvent;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Testing\Arch;
 use RefactorCircus\Keystone\Testing\ConfigShape;
 
-uses(RebootsWithConfig::class);
+// vendor:publish writes into the host's database/ and config/: a scratch
+// copy of each, never Testbench's skeleton, whose migrations the suite's
+// other parallel workers run.
+uses(RebootsWithConfig::class, PublishesIntoScratchPaths::class);
 
 /**
  * One saved record of every Dromedary model.
@@ -66,7 +70,7 @@ it('follows the suite config pattern', function (): void {
 it('ships safe defaults', function (): void {
     $config = require dirname(__DIR__, 2).'/config/dromedary.php';
 
-    expect(array_keys($config))->toBe(['sources', 'limits', 'queue', 'charts', 'retention_days', 'tables', 'routes', 'mcp', 'authorization', 'abilities', 'policies', 'audit', 'cortex'])
+    expect(array_keys($config))->toBe(['sources', 'limits', 'queue', 'charts', 'retention_days', 'tables', 'routes', 'mcp', 'authorization', 'abilities', 'policies', 'audit', 'keen', 'cortex'])
         ->and($config['sources'])->toBe([])
         ->and($config['limits'])->toBe([
             'timeout_ms' => 15000, 'max_rows' => 5000, 'model_rows' => 50, 'model_bytes' => 16384,
@@ -78,7 +82,21 @@ it('ships safe defaults', function (): void {
         ->and($config['tables'])->toBe(Tables::DEFAULTS)
         ->and($config['routes']['middleware'])->toBe(['api', 'auth:api'])
         ->and($config['abilities'])->toBe(DromedaryAbilities::KEYS)
+        ->and($config['keen'])->toBe(['history' => ['routes' => true, 'mcp' => true]])
         ->and($config['cortex'])->toBe(['enabled' => true, 'server' => 'dromedary', 'tools' => null]);
+});
+
+it('registers its history route in its own API group, and none with dromedary.keen.history.routes off', function (): void {
+    $history = app('router')->getRoutes()->getByName('dromedary.history.index');
+
+    expect($history?->uri())->toBe('api/dromedary/history')
+        ->and($history?->gatherMiddleware())->toBe(app('router')->getRoutes()->getByName('dromedary.sources.index')?->gatherMiddleware());
+
+    $this->rebootWith(['dromedary.keen.history.routes' => false, 'dromedary.keen.history.mcp' => false]);
+
+    expect(app('router')->getRoutes()->getByName('dromedary.history.index'))->toBeNull()
+        ->and(app('router')->getRoutes()->getByName('dromedary.sources.index'))->not->toBeNull()
+        ->and(dromedaryHistoryTool())->toBeNull();
 });
 
 it('turns the routes and web mcp off by their switches', function (): void {

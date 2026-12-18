@@ -25,9 +25,9 @@ it('requires what the spec names and nothing else', function (): void {
             'laravel/ai' => '^1.2',
             'laravel/mcp' => '^1.3',
             'laravel/passport' => '^13.12',
-            'refactor-circus/cortex' => '^3.0',
-            'refactor-circus/keen' => '^3.1',
-            'refactor-circus/keystone' => '^3.0',
+            'refactor-circus/cortex' => '^4.0',
+            'refactor-circus/keen' => '^4.0',
+            'refactor-circus/keystone' => '^4.0',
         ]);
 });
 
