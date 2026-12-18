@@ -52,8 +52,6 @@ class DromedaryServiceProvider extends PackageServiceProvider
         RateLimiter::for(AskLimiter::NAME, fn (Request $request): Limit => Limit::perMinute($this->app->make(AskLimiter::class)->perMinute())
             ->by(AskLimiter::key($request->user())));
 
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-
         if (! $this->app->runningInConsole()) {
             return;
         }

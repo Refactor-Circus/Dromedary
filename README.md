@@ -17,13 +17,23 @@ The API is described by a committed [OpenAPI document](#openapi-and-typescript-c
 ```bash
 composer require refactor-circus/dromedary
 php artisan vendor:publish --tag="dromedary-migrations"
+php artisan vendor:publish --tag="keen-migrations"
+php artisan vendor:publish --tag="cortex-migrations"
 php artisan vendor:publish --tag="dromedary-config"
 php artisan migrate
 ```
 
-Keen's migrations and Cortex's must be run too (`refactor-circus/keen` and `refactor-circus/cortex` are installed with Dromedary), and the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`. The JSON API and the web MCP route authenticate with [Laravel Passport](https://laravel.com/docs/passport) by default (`auth:api`), as the rest of the suite does.
+Dromedary does not load its migration from the package: publish it, as above, and `migrate` runs the copy in your `database/migrations`. Keen's migrations and Cortex's must be published and run too (`refactor-circus/keen` and `refactor-circus/cortex` are installed with Dromedary); skip any you have already published. The [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`, and the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`. The JSON API and the web MCP route authenticate with [Laravel Passport](https://laravel.com/docs/passport) by default (`auth:api`), as the rest of the suite does.
 
 Each answer is one queued job, so a queue worker must be running (`dromedary.queue` picks the connection and queue).
+
+### Upgrading from 0.1
+
+Dromedary 0.1 ran its migration from the package. If you migrated with 0.1, **do not** run `vendor:publish --tag="dromedary-migrations"`: it gives the file a new date, and `migrate` would try to create tables you already have. Copy it under its original name instead, so your `migrations` table already lists it:
+
+```bash
+cp vendor/refactor-circus/dromedary/database/migrations/*.php database/migrations/
+```
 
 ## Read-only: give the connection a SELECT-only user
 

@@ -7,8 +7,13 @@ providers:
   # Holds the Scramble configuration `scramble:export` writes openapi.json with.
   - Workbench\App\Providers\WorkbenchServiceProvider
 
+# Dromedary, Keen and Cortex only publish their migrations, so the workbench
+# runs them from their own folders, as a host runs the published copies.
 migrations:
   - workbench/database/migrations
+  - database/migrations
+  - vendor/refactor-circus/keen/database/migrations
+  - vendor/refactor-circus/cortex/database/migrations
 
 seeders:
   - Workbench\Database\Seeders\DatabaseSeeder
