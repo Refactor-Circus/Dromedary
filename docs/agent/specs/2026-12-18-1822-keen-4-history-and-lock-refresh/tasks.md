@@ -14,6 +14,6 @@ depends on: 1
 files: README.md, AGENTS.md, CHANGELOG.md, resources/boost/skills/dromedary-development/SKILL.md
 criteria: 9
 
-- [ ] 2.1 Check DocsTest's README assertions (config keys named must exist)
-- [ ] 2.2 Update README, AGENTS.md, CHANGELOG.md and the boost skill
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Check DocsTest's README assertions (config keys named must exist)
+- [x] 2.2 Update README, AGENTS.md, CHANGELOG.md and the boost skill
+- [x] 2.3 Run composer test:unit; all green
