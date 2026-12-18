@@ -22,13 +22,17 @@ use RefactorCircus\Dromedary\DromedaryServiceProvider;
 use RefactorCircus\Dromedary\Facades\Dromedary;
 use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
 use RefactorCircus\Dromedary\Support\Tables;
+use RefactorCircus\Dromedary\Tests\Concerns\PublishesIntoScratchPaths;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Contracts\ModelLifecycleEvent;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Testing\Arch;
 use RefactorCircus\Keystone\Testing\ConfigShape;
 
-uses(RebootsWithConfig::class);
+// vendor:publish writes into the host's database/ and config/: a scratch
+// copy of each, never Testbench's skeleton, whose migrations the suite's
+// other parallel workers run.
+uses(RebootsWithConfig::class, PublishesIntoScratchPaths::class);
 
 /**
  * One saved record of every Dromedary model.
