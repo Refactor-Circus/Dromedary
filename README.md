@@ -5,7 +5,7 @@ Chat with your data, for Laravel. A signed-in user asks a question in plain Engl
 Dromedary is a JSON API and an [MCP](https://laravel.com/docs/mcp) server mirroring the same operations, with no Blade screens. It stands on two packages of the Refactor Circus suite:
 
 - [Keystone](https://github.com/Refactor-Circus/Keystone) 3: the shared runtime.
-- [Keen](https://github.com/Refactor-Circus/Keen) 3.1: the suite's audit log. It records what people do in Dromedary and serves that history.
+- [Keen](https://github.com/Refactor-Circus/Keen) 4: the suite's audit log. It records what people do in Dromedary, and Dromedary serves that history through it.
 - [Cortex](https://github.com/Refactor-Circus/Cortex) 3: the analyst is a Cortex concrete agent, so its prompt is versioned and editable without a deploy.
 
 The API is described by a committed [OpenAPI document](#openapi-and-typescript-client) and a typed TypeScript client. [Atrium 3](#a-ui-with-atrium-3) is the optional UI, and Dromedary ships its Atrium front-end module.
@@ -35,7 +35,7 @@ Dromedary 0.1 ran its migration from the package. If you migrated with 0.1, **do
 cp vendor/refactor-circus/dromedary/database/migrations/*.php database/migrations/
 ```
 
-Dromedary 0.2 requires Keen 3.1, which no longer runs its migrations from the package either. If Keen's migrations ran from the package, copy them the same way rather than publishing them (Keen's "Upgrading to v3.1.0" note):
+Dromedary 0.2 requires Keen 4, which (since 3.1) no longer runs its migrations from the package either. If Keen's migrations ran from the package, copy them the same way rather than publishing them (Keen's "Upgrading to v3.1.0" note):
 
 ```bash
 cp vendor/refactor-circus/keen/database/migrations/*.php database/migrations/
@@ -165,7 +165,7 @@ Showing a chart (`dromedary.charts.show`) re-runs its query through the same gua
 
 ## API
 
-Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `dromedary.*`. Each has an MCP tool that answers with the same payload. The history route and tool are Keen's, [below](#audit-and-history).
+Routes are under `dromedary.routes.prefix` (default `api/dromedary`) and named `dromedary.*`. Each has an MCP tool that answers with the same payload. The history route and tool are Keen's, which Dromedary serves, [below](#audit-and-history).
 
 | Method | URI | Route | Tool |
 | --- | --- | --- | --- |
@@ -222,7 +222,7 @@ People read and delete their own conversations. A chart is seen by whoever may s
 
 Asking, cancelling, verifying, every knowledge change, and saving, changing and unsaving a chart are Keystone actions with event pairs, and [Keen](https://github.com/Refactor-Circus/Keen) records them. The analyst's own bookkeeping (each step, each settled answer, each stored chart) is not audited: the steps are kept on the answer instead.
 
-Keen also serves the history, so Dromedary declares neither a route nor a tool for it:
+Dromedary serves that history through Keen: the provider registers Keen's route with `Keen::historyRoutes('dromedary')` in Dromedary's API group, and the MCP server adds Keen's tool with `Keen::historyTools('dromedary')`. Each surface has a flag, on by default and read strictly (only the boolean `true` serves): `dromedary.keen.history.routes` (`DROMEDARY_KEEN_HISTORY_ROUTES`; re-run `route:cache` after changing it) and `dromedary.keen.history.mcp` (`DROMEDARY_KEEN_HISTORY_MCP`). Cortex pulls only the declared tools, so the history tool stays on Dromedary's own server.
 
 | Method | URI | Route | Tool |
 | --- | --- | --- | --- |

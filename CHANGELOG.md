@@ -2,10 +2,16 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.1...HEAD)
 
+### Breaking
+
+- Requires `refactor-circus/keen` `^4.0`. Dromedary serves its own history: `Keen::historyRoutes('dromedary')` in its API group and `Keen::historyTools('dromedary')` in `DromedaryServer::createContext()`, behind the new strict `dromedary.keen.history.routes` / `dromedary.keen.history.mcp` flags (both on by default; add the `keen` section to a published `config/dromedary.php`, then re-run `route:cache`). Cortex no longer offers `dromedary__list-dromedary-history-tool`. On the host, drop `routes`, `mcp` and `except` from a published `config/keen.php` (Keen's "Upgrading to 4.0").
+
 ### Changed
 
+- The test suite refuses stray HTTP requests (`Http::preventStrayRequests()`).
+
 - Dromedary no longer loads its migration from the package: the service provider only publishes it (`dromedary-migrations`, or `dromedary`). New installs run `php artisan vendor:publish --tag="dromedary-migrations"` before `php artisan migrate`.
-- Requires `refactor-circus/keen` `^3.1`, up from `^3.0`: Keen 3.1 no longer loads its migrations from the package, so the install steps publish them with `keen-migrations`.
+- Keen no longer loads its migrations from the package (since 3.1), so the install steps publish them with `keen-migrations`.
 - `main` is aliased as `0.2.x-dev`.
 
 ### Upgrading
