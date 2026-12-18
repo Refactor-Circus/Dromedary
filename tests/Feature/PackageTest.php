@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
 use Laravel\Mcp\Server\Registrar;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\AnswerStatus;
@@ -16,6 +18,7 @@ use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\TableNoteModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
+use RefactorCircus\Dromedary\DromedaryServiceProvider;
 use RefactorCircus\Dromedary\Facades\Dromedary;
 use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
 use RefactorCircus\Dromedary\Support\Tables;
@@ -94,6 +97,42 @@ it('creates every table, and a model for each but the pivot', function (): void 
     foreach (oneOfEach() as $class => $model) {
         expect(Tables::DEFAULTS)->toContain($model->getTable())
             ->and($model->exists)->toBeTrue($class.' was not saved.');
+    }
+});
+
+it('never loads its migration into the host migrator', function (): void {
+    $registered = array_map(fn (string $path): string => (string) (realpath($path) ?: $path), app('migrator')->paths());
+
+    expect($registered)->not->toContain(realpath(dirname(__DIR__, 2).'/database/migrations'));
+});
+
+it('publishes its migration under the dromedary and dromedary-migrations tags', function (): void {
+    $source = (string) realpath(dirname(__DIR__, 2).'/database/migrations');
+
+    foreach (['dromedary', 'dromedary-migrations'] as $tag) {
+        $paths = collect(ServiceProvider::pathsToPublish(DromedaryServiceProvider::class, $tag))
+            ->mapWithKeys(fn (string $to, string $from): array => [(string) realpath($from) => $to]);
+
+        expect($paths->get($source))->toBe(database_path('migrations'), $tag.' does not publish the migration.');
+    }
+});
+
+it('copies its migration into the host with dromedary-migrations', function (): void {
+    $before = array_map(fn (SplFileInfo $file): string => $file->getPathname(), File::files(database_path('migrations')));
+    $published = [];
+
+    try {
+        $this->artisan('vendor:publish', ['--tag' => 'dromedary-migrations'])->assertSuccessful();
+
+        $published = array_values(array_diff(
+            array_map(fn (SplFileInfo $file): string => $file->getPathname(), File::files(database_path('migrations'))),
+            $before,
+        ));
+
+        expect($published)->toHaveCount(1)
+            ->and(basename($published[0]))->toEndWith('_create_dromedary_tables.php');
+    } finally {
+        File::delete($published);
     }
 });
 

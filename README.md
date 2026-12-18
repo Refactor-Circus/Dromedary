@@ -5,7 +5,7 @@ Chat with your data, for Laravel. A signed-in user asks a question in plain Engl
 Dromedary is a JSON API and an [MCP](https://laravel.com/docs/mcp) server mirroring the same operations, with no Blade screens. It stands on two packages of the Refactor Circus suite:
 
 - [Keystone](https://github.com/Refactor-Circus/Keystone) 3: the shared runtime.
-- [Keen](https://github.com/Refactor-Circus/Keen) 3: the suite's audit log. It records what people do in Dromedary and serves that history.
+- [Keen](https://github.com/Refactor-Circus/Keen) 3.1: the suite's audit log. It records what people do in Dromedary and serves that history.
 - [Cortex](https://github.com/Refactor-Circus/Cortex) 3: the analyst is a Cortex concrete agent, so its prompt is versioned and editable without a deploy.
 
 The API is described by a committed [OpenAPI document](#openapi-and-typescript-client) and a typed TypeScript client. [Atrium 3](#a-ui-with-atrium-3) is the optional UI, and Dromedary ships its Atrium front-end module.
@@ -17,13 +17,29 @@ The API is described by a committed [OpenAPI document](#openapi-and-typescript-c
 ```bash
 composer require refactor-circus/dromedary
 php artisan vendor:publish --tag="dromedary-migrations"
+php artisan vendor:publish --tag="keen-migrations"
+php artisan vendor:publish --tag="cortex-migrations"
 php artisan vendor:publish --tag="dromedary-config"
 php artisan migrate
 ```
 
-Keen's migrations and Cortex's must be run too (`refactor-circus/keen` and `refactor-circus/cortex` are installed with Dromedary), and the [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`. The JSON API and the web MCP route authenticate with [Laravel Passport](https://laravel.com/docs/passport) by default (`auth:api`), as the rest of the suite does.
+Dromedary does not load its migration from the package: publish it, as above, and `migrate` runs the copy in your `database/migrations`. Keen's migrations and Cortex's must be published and run too (`refactor-circus/keen` and `refactor-circus/cortex` are installed with Dromedary; neither loads its migrations from the package); skip any you have already published. The [Laravel AI SDK](https://laravel.com/docs/ai-sdk) needs a provider configured in `config/ai.php`. The JSON API and the web MCP route authenticate with [Laravel Passport](https://laravel.com/docs/passport) by default (`auth:api`), as the rest of the suite does.
 
 Each answer is one queued job, so a queue worker must be running (`dromedary.queue` picks the connection and queue).
+
+### Upgrading from 0.1
+
+Dromedary 0.1 ran its migration from the package. If you migrated with 0.1, **do not** run `vendor:publish --tag="dromedary-migrations"`: it gives the file a new date, and `migrate` would try to create tables you already have. Copy it under its original name instead, so your `migrations` table already lists it:
+
+```bash
+cp vendor/refactor-circus/dromedary/database/migrations/*.php database/migrations/
+```
+
+Dromedary 0.2 requires Keen 3.1, which no longer runs its migrations from the package either. If Keen's migrations ran from the package, copy them the same way rather than publishing them (Keen's "Upgrading to v3.1.0" note):
+
+```bash
+cp vendor/refactor-circus/keen/database/migrations/*.php database/migrations/
+```
 
 ## Read-only: give the connection a SELECT-only user
 

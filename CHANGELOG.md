@@ -2,6 +2,17 @@
 
 ## [Unreleased](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.1...HEAD)
 
+### Changed
+
+- Dromedary no longer loads its migration from the package: the service provider only publishes it (`dromedary-migrations`, or `dromedary`). New installs run `php artisan vendor:publish --tag="dromedary-migrations"` before `php artisan migrate`.
+- Requires `refactor-circus/keen` `^3.1`, up from `^3.0`: Keen 3.1 no longer loads its migrations from the package, so the install steps publish them with `keen-migrations`.
+- `main` is aliased as `0.2.x-dev`.
+
+### Upgrading
+
+- If your database already ran Dromedary's migration from the package, **do not** run `vendor:publish --tag=dromedary-migrations`: it re-dates the file, and `migrate` would then try to create tables that exist. Copy the file under its original name instead, so the `migrations` table already lists it: `cp vendor/refactor-circus/dromedary/database/migrations/*.php database/migrations/`.
+- Keen 3.1 likewise no longer runs its migrations from the package. If they already ran from it, copy them by name rather than publishing them: `cp vendor/refactor-circus/keen/database/migrations/*.php database/migrations/` (see Keen's "Upgrading to v3.1.0").
+
 ## [v0.1.1](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.0...v0.1.1) - 2026-12-10
 
 ### Changed
