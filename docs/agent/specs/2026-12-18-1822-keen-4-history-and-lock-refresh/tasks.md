@@ -5,9 +5,9 @@ depends on: none
 files: composer.json, config/dromedary.php, src/DromedaryServiceProvider.php, src/Mcp/DromedaryServer.php, tests/TestCase.php, tests/Pest.php, tests/Feature/HistoryTest.php, tests/Feature/PackageTest.php, tests/Feature/ComposerTest.php
 criteria: 1, 2, 3, 4, 5, 6, 7, 8
 
-- [ ] 1.1 Write tests for the flags, the reboot with flags off, Cortex's tool list, the Keen requirement and the HTTP guard
-- [ ] 1.2 Require Keen ^4.0, refresh the local lock, add the flags, register the route and tool
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests for the flags, the reboot with flags off, Cortex's tool list, the Keen requirement and the HTTP guard
+- [x] 1.2 Require Keen ^4.0, refresh the local lock, add the flags, register the route and tool
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Docs
 depends on: 1
