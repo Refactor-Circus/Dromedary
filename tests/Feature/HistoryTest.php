@@ -94,7 +94,8 @@ it('is pulled by cortex, each tool under the package\'s name', function (): void
             ->and(strlen($name))->toBeLessThanOrEqual(64);
     }
 
-    // The history tool lives on Dromedary's own server; Cortex pulls only the declared tools.
-    expect($tools->has('dromedary__list-dromedary-history-tool'))->toBeFalse()
+    // Cortex 4 reads the tools DromedaryServer::createContext() serves, so the
+    // history tool Dromedary opts in to reaches agents too.
+    expect($tools->has('dromedary__list-dromedary-history-tool'))->toBeTrue()
         ->and($tools->tagsFor('dromedary__ask-question-tool'))->toBe(['dromedary']);
 });
