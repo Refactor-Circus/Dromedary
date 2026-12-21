@@ -66,24 +66,24 @@ describe('<DromedaryAnswer>', () => {
   })
 
   it('polls an answer until it settles', async () => {
-    const replies = [answer({ status: 'running', content: null, steps: [] }), answer()]
+    const replies = [answer({ status: 'pending', content: null, steps: [], usage: null }), answer({ status: 'running', content: null, steps: [] }), answer()]
     const calls = mockDromedary({ 'GET /answers/{answer}': () => ({ data: replies.shift() ?? answer() }) })
 
     const wrapper = await mountIntegration(DromedaryAnswer, 'dromedary', {
-      props: { answer: answer({ status: 'pending', content: null, steps: [], usage: null }), pollMs: 5 }
+      props: { answer: answer({ status: 'pending', content: null, steps: [], usage: null }), pollMs: 100 }
     })
 
     expect(wrapper.find('[data-testid="dromedary-answer-status"]').text()).toBe('Waiting')
     expect(wrapper.find('[data-testid="dromedary-answer-working"]').exists()).toBe(true)
 
-    await vi.waitFor(() => expect(wrapper.find('[data-testid="dromedary-answer-status"]').text()).toBe('Answered'))
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="dromedary-answer-status"]').text()).toBe('Answered'), { timeout: 3000 })
 
     const polls = callsTo(calls, 'GET', '/answers/{answer}').length
 
-    expect(polls).toBe(2)
+    expect(polls).toBe(3)
     expect(wrapper.find('[data-testid="dromedary-answer-content"]').text()).toBe('Locks sell most.')
 
-    await new Promise(resolve => setTimeout(resolve, 30))
+    await new Promise(resolve => setTimeout(resolve, 250))
 
     expect(callsTo(calls, 'GET', '/answers/{answer}')).toHaveLength(polls)
   })
