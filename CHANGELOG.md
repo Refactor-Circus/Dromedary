@@ -1,6 +1,19 @@
 # Release Notes
 
-## [Unreleased](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.1...HEAD)
+## [Unreleased](https://github.com/Refactor-Circus/Dromedary/compare/v0.2.0...HEAD)
+
+To be released as v0.3.0.
+
+### Breaking
+
+- Requires `refactor-circus/keystone` `^4.0`, `refactor-circus/keen` `^4.0` and `refactor-circus/cortex` `^4.0` (and `refactor-circus/stretch` `^1.2` in `require-dev`). `main` is aliased as `0.3.x-dev`.
+- Keen 4: Dromedary serves its own history: `Keen::historyRoutes('dromedary')` in its API group and `Keen::historyTools('dromedary')` in `DromedaryServer::createContext()`, behind the new strict `dromedary.keen.history.routes` / `dromedary.keen.history.mcp` flags (both on by default; add the `keen` section to a published `config/dromedary.php`, then re-run `route:cache`). Cortex 4 reads the tools that context serves, so it offers `dromedary__list-dromedary-history-tool` while the flag is on. On the host, drop `routes`, `mcp` and `except` from a published `config/keen.php` (Keen's "Upgrading to 4.0").
+
+### Changed
+
+- The test suite refuses stray HTTP requests (`Http::preventStrayRequests()`).
+
+## [v0.2.0](https://github.com/Refactor-Circus/Dromedary/compare/v0.1.1...v0.2.0) - 2026-12-18
 
 ### Changed
 

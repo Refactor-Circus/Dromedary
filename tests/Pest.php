@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Facade;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\Dromedary\Mcp\DromedaryServer;
 use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
 use RefactorCircus\Dromedary\Tests\Fixtures\Shop\Shop;
@@ -129,4 +130,16 @@ function parityGaps(): array
         'http' => $root.'/Domains/*/Http/Requests/*.php',
         'mcp' => $root.'/Domains/*/Mcp/Requests/*.php',
     ], $internal);
+}
+
+/**
+ * Keen's history tool, which Dromedary's server adds, as a fresh context
+ * offers it, or null while it is not offered.
+ */
+function dromedaryHistoryTool(): ?Tool
+{
+    $tool = (new DromedaryServer(new FakeTransporter))->createContext()->tools()
+        ->first(fn (mixed $tool): bool => $tool instanceof Tool && $tool->name() === 'list-dromedary-history-tool');
+
+    return $tool instanceof Tool ? $tool : null;
 }
