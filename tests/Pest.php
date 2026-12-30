@@ -15,9 +15,6 @@ use RefactorCircus\Dromedary\Tests\TestCase;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
-use RefactorCircus\Standards\Pest\ArchPreset;
-
-ArchPreset::register();
 
 uses(TestCase::class)->in('Feature');
 

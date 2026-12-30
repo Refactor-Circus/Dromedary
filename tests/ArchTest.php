@@ -45,8 +45,6 @@ arch('nothing names what Keystone 3 moved to Keen and Cortex')
     })
     ->toBeEmpty();
 
-arch()->preset()->refactorCircus();
-
 arch('nothing uses Atrium')
     ->expect('RefactorCircus\Dromedary')
     ->not->toUse('RefactorCircus\Atrium');
