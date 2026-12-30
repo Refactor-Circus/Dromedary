@@ -50,8 +50,6 @@ it('installs its suite packages from their repositories', function (): void {
         'https://github.com/Refactor-Circus/Keystone.git',
         'https://github.com/Refactor-Circus/Cortex.git',
         'https://github.com/Refactor-Circus/Keen.git',
-        'https://github.com/Refactor-Circus/Ringside.git',
-        'https://github.com/Refactor-Circus/Standards.git',
         'https://github.com/Refactor-Circus/Stretch.git',
     ]);
 });
