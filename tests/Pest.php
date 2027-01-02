@@ -11,12 +11,14 @@ use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\Dromedary\Mcp\DromedaryServer;
 use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
 use RefactorCircus\Dromedary\Tests\Fixtures\Shop\Shop;
+use RefactorCircus\Dromedary\Tests\PennantTestCase;
 use RefactorCircus\Dromedary\Tests\TestCase;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
 
 uses(TestCase::class)->in('Feature');
+uses(PennantTestCase::class)->in('Pennant');
 
 /**
  * Lets a test boot the application again with config set before the

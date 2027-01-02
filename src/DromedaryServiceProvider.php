@@ -24,7 +24,14 @@ class DromedaryServiceProvider extends PackageServiceProvider
 {
     protected function definition(): Package
     {
-        return Package::make('dromedary', __NAMESPACE__)->label('Dromedary')->server(DromedaryServer::class);
+        return Package::make('dromedary', __NAMESPACE__)
+            ->label('Dromedary')
+            ->server(DromedaryServer::class)
+            ->feature('api', config: 'routes.enabled', default: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
+            ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
+            ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true);
     }
 
     public function register(): void
