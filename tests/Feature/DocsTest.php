@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use RefactorCircus\Dromedary\Mcp\DromedaryServer;
 use RefactorCircus\Dromedary\Support\Authorization\DromedaryAbilities;
+use RefactorCircus\Keystone\Features\Features;
 
 function readme(): string
 {
@@ -15,7 +16,7 @@ it('documents every route and tool there is, and no other', function (): void {
     preg_match_all('/`([a-z-]+-tool)`/', readme(), $tools);
 
     $served = array_values(array_filter(array_keys(app('router')->getRoutes()->getRoutesByName()), fn (string $name): bool => str_starts_with($name, 'dromedary.')));
-    $documented = array_values(array_filter(array_unique($routes[1]), fn (string $name): bool => ! in_array($name, array_keys(DromedaryAbilities::ABILITIES), true) && ! config()->has($name)));
+    $documented = array_values(array_filter(array_unique($routes[1]), fn (string $name): bool => ! in_array($name, [...array_keys(DromedaryAbilities::ABILITIES), ...array_keys(app(Features::class)->all())], true) && ! config()->has($name)));
 
     expect($documented)->toEqualCanonicalizing($served)
         // Keen's history tool is documented too; it is not one Dromedary declares.
@@ -36,8 +37,8 @@ it('documents every ability and limit', function (): void {
 it('names only config keys that exist', function (): void {
     preg_match_all('/`dromedary\.([a-z_.]+)`/', readme(), $keys);
 
-    // Route names, abilities and the Atrium widget share the `dromedary.` prefix with config keys.
-    $names = [...array_keys(app('router')->getRoutes()->getRoutesByName()), ...array_keys(DromedaryAbilities::ABILITIES), 'dromedary.chart'];
+    // Route names, abilities, feature flags and the Atrium widget share the `dromedary.` prefix with config keys.
+    $names = [...array_keys(app('router')->getRoutes()->getRoutesByName()), ...array_keys(DromedaryAbilities::ABILITIES), ...array_keys(app(Features::class)->all()), 'dromedary.chart'];
 
     foreach (array_unique($keys[1]) as $key) {
         if (in_array('dromedary.'.$key, $names, true)) {
