@@ -7,8 +7,10 @@ namespace RefactorCircus\Dromedary\Domains\Chart\Actions;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Dromedary\Domains\Chart\Events\UnsavedChartsDeletedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Events\UnsavedChartsDeletingActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\UnsavedChartsDeletingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Delete the charts of answers that are going away, except the saved ones,
@@ -23,7 +25,13 @@ final class DeleteUnsavedChartsAction extends Action
     {
         UnsavedChartsDeletingActionEvent::dispatch($messages);
 
-        $result = DB::transaction(fn (): int => $this->perform($messages));
+        try {
+            $result = DB::transaction(fn (): int => $this->perform($messages));
+        } catch (Throwable $exception) {
+            UnsavedChartsDeletingFailedActionEvent::dispatch($exception, $messages);
+
+            throw $exception;
+        }
 
         UnsavedChartsDeletedActionEvent::dispatch($result);
 

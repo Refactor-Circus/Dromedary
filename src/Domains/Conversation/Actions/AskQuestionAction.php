@@ -14,11 +14,13 @@ use RefactorCircus\Dromedary\Domains\Conversation\Enums\AnswerStatus;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\MessageRole;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\QuestionAskedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\QuestionAskingActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\QuestionAskingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Source\Services\SourceAccess;
 use RefactorCircus\Dromedary\Domains\Source\Services\SourceRegistry;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Ask a question about a source. Stores the question and a pending answer; the analysis starts once this commits, from the finished event.
@@ -34,7 +36,13 @@ final class AskQuestionAction extends Action
     {
         QuestionAskingActionEvent::dispatch($data);
 
-        $result = DB::transaction(fn (): MessageModel => $this->perform($data, $user));
+        try {
+            $result = DB::transaction(fn (): MessageModel => $this->perform($data, $user));
+        } catch (Throwable $exception) {
+            QuestionAskingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         QuestionAskedActionEvent::dispatch($result);
 

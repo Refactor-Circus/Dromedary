@@ -9,8 +9,10 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Dromedary\Domains\Chart\Data\UpdateChartData;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartUpdatedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartUpdatingActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\ChartUpdatingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Rename a chart, or change the period it shows by default.
@@ -21,7 +23,13 @@ final class UpdateChartAction extends Action
     {
         ChartUpdatingActionEvent::dispatch($chart, $data);
 
-        $result = DB::transaction(fn (): ChartModel => $this->perform($chart, $data));
+        try {
+            $result = DB::transaction(fn (): ChartModel => $this->perform($chart, $data));
+        } catch (Throwable $exception) {
+            ChartUpdatingFailedActionEvent::dispatch($exception, $chart, $data);
+
+            throw $exception;
+        }
 
         ChartUpdatedActionEvent::dispatch($result);
 

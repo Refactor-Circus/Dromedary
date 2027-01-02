@@ -11,10 +11,12 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Dromedary\Domains\Knowledge\Data\CreateDefinitionData;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionCreatedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionCreatingActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionCreatingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Support\ChecksSource;
 use RefactorCircus\Dromedary\Domains\Source\Support\Source;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Create a definition: what the business means by a term.
@@ -29,7 +31,13 @@ final class CreateDefinitionAction extends Action
     {
         DefinitionCreatingActionEvent::dispatch($source, $data);
 
-        $result = DB::transaction(fn (): DefinitionModel => $this->perform($source, $data));
+        try {
+            $result = DB::transaction(fn (): DefinitionModel => $this->perform($source, $data));
+        } catch (Throwable $exception) {
+            DefinitionCreatingFailedActionEvent::dispatch($exception, $source, $data);
+
+            throw $exception;
+        }
 
         DefinitionCreatedActionEvent::dispatch($result);
 

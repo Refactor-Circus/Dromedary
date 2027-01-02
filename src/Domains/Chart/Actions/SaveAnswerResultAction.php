@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RefactorCircus\Dromedary\Domains\Chart\Events\AnswerResultSavedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Events\AnswerResultSavingActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\AnswerResultSavingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Chart\Support\ChartSpec;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\AnswerStatus;
@@ -19,6 +20,7 @@ use RefactorCircus\Dromedary\Domains\Source\Services\QueryRunner;
 use RefactorCircus\Dromedary\Domains\Source\Services\SourceRegistry;
 use RefactorCircus\Dromedary\Domains\Source\Support\TimeRange;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Save what an answer found, without a drawing: the rows of its last
@@ -37,7 +39,13 @@ final class SaveAnswerResultAction extends Action
     {
         AnswerResultSavingActionEvent::dispatch($answer);
 
-        $result = DB::transaction(fn (): ChartModel => $this->perform($answer, $by));
+        try {
+            $result = DB::transaction(fn (): ChartModel => $this->perform($answer, $by));
+        } catch (Throwable $exception) {
+            AnswerResultSavingFailedActionEvent::dispatch($exception, $answer);
+
+            throw $exception;
+        }
 
         AnswerResultSavedActionEvent::dispatch($result);
 

@@ -11,9 +11,11 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Dromedary\Domains\Knowledge\Data\UpdateDefinitionData;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionUpdatedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionUpdatingActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionUpdatingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Support\ChecksSource;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Change a definition.
@@ -28,7 +30,13 @@ final class UpdateDefinitionAction extends Action
     {
         DefinitionUpdatingActionEvent::dispatch($definition, $data);
 
-        $result = DB::transaction(fn (): DefinitionModel => $this->perform($definition, $data));
+        try {
+            $result = DB::transaction(fn (): DefinitionModel => $this->perform($definition, $data));
+        } catch (Throwable $exception) {
+            DefinitionUpdatingFailedActionEvent::dispatch($exception, $definition, $data);
+
+            throw $exception;
+        }
 
         DefinitionUpdatedActionEvent::dispatch($result);
 

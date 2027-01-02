@@ -6,11 +6,13 @@ namespace RefactorCircus\Dromedary\Domains\Source\Actions;
 
 use RefactorCircus\Dromedary\Domains\Source\Contracts\SchemaReader;
 use RefactorCircus\Dromedary\Domains\Source\Events\SourceShowingActionEvent;
+use RefactorCircus\Dromedary\Domains\Source\Events\SourceShowingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Source\Events\SourceShownActionEvent;
 use RefactorCircus\Dromedary\Domains\Source\Services\Engines;
 use RefactorCircus\Dromedary\Domains\Source\Support\Source;
 use RefactorCircus\Dromedary\Domains\Source\Support\SourceSchema;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * A data source with the tables, columns and keys it offers.
@@ -26,11 +28,17 @@ final class ShowSourceAction extends Action
     {
         SourceShowingActionEvent::dispatch($source);
 
-        $shown = new SourceSchema(
-            $source,
-            $this->engines->for($source)->language($source),
-            array_values($this->schema->tables($source)),
-        );
+        try {
+            $shown = new SourceSchema(
+                $source,
+                $this->engines->for($source)->language($source),
+                array_values($this->schema->tables($source)),
+            );
+        } catch (Throwable $exception) {
+            SourceShowingFailedActionEvent::dispatch($exception, $source);
+
+            throw $exception;
+        }
 
         SourceShownActionEvent::dispatch($source);
 

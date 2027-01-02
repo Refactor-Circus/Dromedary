@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Dromedary\Domains\Chart\Data\StoreChartData;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartStoredActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartStoringActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\ChartStoringFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Keep a chart the analyst rendered, with the query that produces its data.
@@ -21,7 +23,13 @@ final class StoreChartAction extends Action
     {
         ChartStoringActionEvent::dispatch($data);
 
-        $result = DB::transaction(fn (): ChartModel => $this->perform($data, $answer));
+        try {
+            $result = DB::transaction(fn (): ChartModel => $this->perform($data, $answer));
+        } catch (Throwable $exception) {
+            ChartStoringFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ChartStoredActionEvent::dispatch($result);
 

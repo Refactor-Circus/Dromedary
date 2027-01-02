@@ -8,8 +8,10 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Dromedary\Domains\Chart\Data\ListChartsData;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartsListedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartsListingActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\ChartsListingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * The saved charts, newest first.
@@ -24,7 +26,13 @@ final class ListChartsAction extends Action
     {
         ChartsListingActionEvent::dispatch($data);
 
-        $result = $this->perform($data, $sources);
+        try {
+            $result = $this->perform($data, $sources);
+        } catch (Throwable $exception) {
+            ChartsListingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ChartsListedActionEvent::dispatch($data);
 

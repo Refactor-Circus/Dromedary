@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\AnswerStatus;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerSettledActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerSettlingActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerSettlingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Move an answer on: to running when its analysis starts, then to answered, failed or cancelled. A settled answer never changes again.
@@ -23,7 +25,13 @@ final class SettleAnswerAction extends Action
     {
         AnswerSettlingActionEvent::dispatch($answer, $status);
 
-        $result = DB::transaction(fn (): MessageModel => $this->perform($answer, $status, $content, $failure, $usage));
+        try {
+            $result = DB::transaction(fn (): MessageModel => $this->perform($answer, $status, $content, $failure, $usage));
+        } catch (Throwable $exception) {
+            AnswerSettlingFailedActionEvent::dispatch($exception, $answer, $status);
+
+            throw $exception;
+        }
 
         AnswerSettledActionEvent::dispatch($result);
 

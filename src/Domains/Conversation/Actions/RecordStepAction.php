@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Dromedary\Domains\Conversation\Data\RecordStepData;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\StepRecordedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\StepRecordingActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\StepRecordingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Record one tool call of an analysis as a step of its answer.
@@ -21,7 +23,13 @@ final class RecordStepAction extends Action
     {
         StepRecordingActionEvent::dispatch($answer, $data);
 
-        $result = DB::transaction(fn (): StepModel => $this->perform($answer, $data));
+        try {
+            $result = DB::transaction(fn (): StepModel => $this->perform($answer, $data));
+        } catch (Throwable $exception) {
+            StepRecordingFailedActionEvent::dispatch($exception, $answer, $data);
+
+            throw $exception;
+        }
 
         StepRecordedActionEvent::dispatch($result);
 
