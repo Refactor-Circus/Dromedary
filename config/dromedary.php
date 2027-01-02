@@ -2,14 +2,31 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Dromedary\Domains\Chart\Events\AnswerResultSavedActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\ChartSavedActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\ChartUnsavedActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\ChartUpdatedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Dromedary\Domains\Chart\Policies\ChartPolicy;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerCancelledActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerVerifiedActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationDeletedActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\QuestionAskedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Policies\ConversationPolicy;
 use RefactorCircus\Dromedary\Domains\Conversation\Policies\MessagePolicy;
 use RefactorCircus\Dromedary\Domains\Conversation\Policies\StepPolicy;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionCreatedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionDeletedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\DefinitionUpdatedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\TableNoteCreatedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\TableNoteDeletedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\TableNoteUpdatedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\VerifiedQueryCreatedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\VerifiedQueryDeletedActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\VerifiedQueryUpdatedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\DefinitionModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\TableNoteModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
@@ -293,6 +310,9 @@ return [
     |                      by default (DROMEDARY_KEEN_HISTORY_MCP); only the
     |                      boolean true offers it.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `dromedary.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
@@ -303,6 +323,49 @@ return [
         'history' => [
             'routes' => filter_var(env('DROMEDARY_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
             'mcp' => filter_var(env('DROMEDARY_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (DROMEDARY_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `dromedary.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of Dromedary's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('DROMEDARY_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            QuestionAskedActionEvent::class => 'Question Asked',
+            AnswerCancelledActionEvent::class => 'Answer Cancelled',
+            AnswerVerifiedActionEvent::class => 'Answer Verified',
+            AnswerResultSavedActionEvent::class => 'Answer Result Saved',
+            ConversationDeletedActionEvent::class => 'Conversation Deleted',
+            ChartSavedActionEvent::class => 'Chart Saved',
+            ChartUnsavedActionEvent::class => 'Chart Unsaved',
+            ChartUpdatedActionEvent::class => 'Chart Updated',
+            DefinitionCreatedActionEvent::class => 'Definition Created',
+            DefinitionUpdatedActionEvent::class => 'Definition Updated',
+            DefinitionDeletedActionEvent::class => 'Definition Deleted',
+            TableNoteCreatedActionEvent::class => 'Table Note Created',
+            TableNoteUpdatedActionEvent::class => 'Table Note Updated',
+            TableNoteDeletedActionEvent::class => 'Table Note Deleted',
+            VerifiedQueryCreatedActionEvent::class => 'Verified Query Created',
+            VerifiedQueryUpdatedActionEvent::class => 'Verified Query Updated',
+            VerifiedQueryDeletedActionEvent::class => 'Verified Query Deleted',
         ],
     ],
 

@@ -9,8 +9,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartSavedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Events\ChartSavingActionEvent;
+use RefactorCircus\Dromedary\Domains\Chart\Events\ChartSavingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Chart\Models\ChartModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Save a chart: it outlives its conversation, is listed with the saved
@@ -22,7 +24,13 @@ final class SaveChartAction extends Action
     {
         ChartSavingActionEvent::dispatch($chart);
 
-        $result = DB::transaction(fn (): ChartModel => $this->perform($chart, $by));
+        try {
+            $result = DB::transaction(fn (): ChartModel => $this->perform($chart, $by));
+        } catch (Throwable $exception) {
+            ChartSavingFailedActionEvent::dispatch($exception, $chart);
+
+            throw $exception;
+        }
 
         ChartSavedActionEvent::dispatch($result);
 

@@ -9,8 +9,10 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\AnswerStatus;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerCancelledActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerCancellingActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerCancellingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Cancel an answer that has not settled; the analysis stops before its next step.
@@ -21,7 +23,13 @@ final class CancelAnswerAction extends Action
     {
         AnswerCancellingActionEvent::dispatch($answer);
 
-        $result = DB::transaction(fn (): MessageModel => $this->perform($answer));
+        try {
+            $result = DB::transaction(fn (): MessageModel => $this->perform($answer));
+        } catch (Throwable $exception) {
+            AnswerCancellingFailedActionEvent::dispatch($exception, $answer);
+
+            throw $exception;
+        }
 
         AnswerCancelledActionEvent::dispatch($result);
 

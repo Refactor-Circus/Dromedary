@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\DB;
 use RefactorCircus\Dromedary\Domains\Chart\Actions\DeleteUnsavedChartsAction;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationDeletedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationDeletingActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationDeletingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Delete a conversation with its messages, steps and the charts nobody saved.
@@ -26,9 +28,15 @@ final class DeleteConversationAction extends Action
     {
         ConversationDeletingActionEvent::dispatch($conversation);
 
-        DB::transaction(function () use ($conversation): void {
-            $this->perform($conversation);
-        });
+        try {
+            DB::transaction(function () use ($conversation): void {
+                $this->perform($conversation);
+            });
+        } catch (Throwable $exception) {
+            ConversationDeletingFailedActionEvent::dispatch($exception, $conversation);
+
+            throw $exception;
+        }
 
         ConversationDeletedActionEvent::dispatch($conversation);
     }

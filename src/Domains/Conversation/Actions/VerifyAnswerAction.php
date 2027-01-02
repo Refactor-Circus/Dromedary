@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Dromedary\Domains\Conversation\Enums\AnswerStatus;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerVerifiedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerVerifyingActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\AnswerVerifyingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\MessageModel;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\StepModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Actions\CreateVerifiedQueryAction;
@@ -16,6 +17,7 @@ use RefactorCircus\Dromedary\Domains\Knowledge\Data\CreateVerifiedQueryData;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
 use RefactorCircus\Dromedary\Domains\Source\Services\SourceRegistry;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Mark an answer correct: its question and the query of its last successful query become a verified query of the source.
@@ -31,7 +33,13 @@ final class VerifyAnswerAction extends Action
     {
         AnswerVerifyingActionEvent::dispatch($answer);
 
-        $result = DB::transaction(fn (): VerifiedQueryModel => $this->perform($answer));
+        try {
+            $result = DB::transaction(fn (): VerifiedQueryModel => $this->perform($answer));
+        } catch (Throwable $exception) {
+            AnswerVerifyingFailedActionEvent::dispatch($exception, $answer);
+
+            throw $exception;
+        }
 
         AnswerVerifiedActionEvent::dispatch($answer, $result);
 

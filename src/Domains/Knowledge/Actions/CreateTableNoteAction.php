@@ -9,10 +9,12 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\Dromedary\Domains\Knowledge\Data\CreateTableNoteData;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\TableNoteCreatedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\TableNoteCreatingActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\TableNoteCreatingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\TableNoteModel;
 use RefactorCircus\Dromedary\Domains\Knowledge\Support\ChecksSource;
 use RefactorCircus\Dromedary\Domains\Source\Support\Source;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Create a table note: free text about one table.
@@ -27,7 +29,13 @@ final class CreateTableNoteAction extends Action
     {
         TableNoteCreatingActionEvent::dispatch($source, $data);
 
-        $result = DB::transaction(fn (): TableNoteModel => $this->perform($source, $data));
+        try {
+            $result = DB::transaction(fn (): TableNoteModel => $this->perform($source, $data));
+        } catch (Throwable $exception) {
+            TableNoteCreatingFailedActionEvent::dispatch($exception, $source, $data);
+
+            throw $exception;
+        }
 
         TableNoteCreatedActionEvent::dispatch($result);
 

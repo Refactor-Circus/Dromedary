@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Model;
 use RefactorCircus\Dromedary\Domains\Conversation\Data\ListConversationsData;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationsListedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationsListingActionEvent;
+use RefactorCircus\Dromedary\Domains\Conversation\Events\ConversationsListingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Conversation\Models\ConversationModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Conversations, most recently active first, a cursor page at a time.
@@ -25,7 +27,13 @@ final class ListConversationsAction extends Action
     {
         ConversationsListingActionEvent::dispatch($data);
 
-        $result = $this->perform($data, $owner);
+        try {
+            $result = $this->perform($data, $owner);
+        } catch (Throwable $exception) {
+            ConversationsListingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         ConversationsListedActionEvent::dispatch($data);
 

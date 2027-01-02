@@ -8,9 +8,11 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use RefactorCircus\Dromedary\Domains\Knowledge\Data\ListVerifiedQueriesData;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\VerifiedQueriesListedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Events\VerifiedQueriesListingActionEvent;
+use RefactorCircus\Dromedary\Domains\Knowledge\Events\VerifiedQueriesListingFailedActionEvent;
 use RefactorCircus\Dromedary\Domains\Knowledge\Models\VerifiedQueryModel;
 use RefactorCircus\Dromedary\Domains\Source\Support\Source;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * The verified querys of a source, a cursor page at a time.
@@ -24,7 +26,13 @@ final class ListVerifiedQueriesAction extends Action
     {
         VerifiedQueriesListingActionEvent::dispatch($source);
 
-        $result = $this->perform($source, $data);
+        try {
+            $result = $this->perform($source, $data);
+        } catch (Throwable $exception) {
+            VerifiedQueriesListingFailedActionEvent::dispatch($exception, $source);
+
+            throw $exception;
+        }
 
         VerifiedQueriesListedActionEvent::dispatch($source);
 
