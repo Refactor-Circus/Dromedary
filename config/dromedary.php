@@ -310,6 +310,9 @@ return [
     |                      by default (DROMEDARY_KEEN_HISTORY_MCP); only the
     |                      boolean true offers it.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `dromedary.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
